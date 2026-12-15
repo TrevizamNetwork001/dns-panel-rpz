@@ -12,6 +12,40 @@ use Tests\TestCase;
 class AdminAuditPresentationTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_unconfirmed_notifications_require_rpz_filter_or_individual_events(): void
+    {
+        AuditLog::create(['action' => 'rpz.notify.unconfirmed', 'created_at' => now(),
+            'description' => 'NOTIFY company:1 serial 2 para 192.0.2.1: unconfirmed (3 tentativa(s)); No matching NOTIFY response']);
+        $this->actingAs(User::factory()->admin()->create());
+        $this->get(route('auditoria.index'))->assertOk()->assertViewHas('totalFiltered', 0);
+        foreach ([['categoria' => 'endpoint'], ['ocultar_rotina' => '0']] as $params) {
+            $this->get(route('auditoria.index', $params))->assertOk()->assertViewHas('totalFiltered', 1)
+                ->assertSeeText('Aviso de atualização sem confirmação');
+        }
+    }
+
+    public function test_latest_request_per_company_is_ordered_by_request_time_and_searchable(): void
+    {
+        $this->freezeTime();
+        $company = Empresa::factory()->create(['nome' => 'Uniao Teste']);
+        $other = Empresa::factory()->create();
+        foreach ([[$company, 72], [$other, 20], [$company, 12]] as [$client, $minutes]) {
+            AuditLog::create([
+                'empresa_id' => $client->id, 'action' => 'rpz.endpoint.downloaded',
+                'description' => 'Endpoint RPZ empresarial solicitado (100 domínios, revision 187, artefato estático)',
+                'created_at' => now()->subMinutes($minutes), 'ip_address' => '2001:db8::'.$minutes,
+            ]);
+        }
+        AuditLog::create(['action' => 'auth.login', 'description' => 'Login', 'created_at' => now()->subMinutes(15)]);
+        $this->actingAs(User::factory()->admin()->create());
+        $response = $this->get(route('auditoria.index'))->assertOk()->assertViewHas('totalFiltered', 4)
+            ->assertSeeTextInOrder(['Uniao Teste', 'RPZ consultada', 'Versão 187', '2001:db8::12', 'Login realizado', '2001:db8::20'])
+            ->assertDontSeeText('2001:db8::72');
+        $this->assertSame(3, $response->viewData('visibleLogs')->total());
+        $this->get(route('auditoria.index', ['visao' => 'consultas', 'q' => 'União']))->assertOk()
+            ->assertViewHas('totalFiltered', 2)->assertSeeText('2001:db8::72')->assertSeeText('Versão 187');
+    }
     public function test_overview_includes_active_clients_without_recent_events_and_marks_delay_after_24_hours(): void
     {
         $this->freezeTime();
@@ -408,7 +442,7 @@ class AdminAuditPresentationTest extends TestCase
             ]);
         }
         $this->actingAs(User::factory()->admin()->create())->get(route('auditoria.index'))
-            ->assertOk()->assertViewHas('totalFiltered', 1)->assertSeeText('DNS da filial')->assertSee('rpz.build_failed');
+            ->assertOk()->assertViewHas('totalFiltered', 2)->assertSeeText('DNS da filial')->assertSee('rpz.build_failed');
         $this->get(route('auditoria.index', ['ocultar_rotina' => '0']))->assertOk()->assertViewHas('totalFiltered', 4);
         $this->get(route('auditoria.index', ['visao' => 'consultas']))->assertOk()
             ->assertViewHas('totalFiltered', 1)->assertSeeText('192.0.2.5');

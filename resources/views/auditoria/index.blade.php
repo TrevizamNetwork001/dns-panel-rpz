@@ -206,6 +206,11 @@
                             $client = 'Empresa #'.$log->empresa_id;
                         }
                         $download = $log->action === 'rpz.endpoint.downloaded';
+                        $requestedVersion = null;
+                        if ($download && preg_match('/, revision (\d+)(?=,|\))/', (string) $log->description, $match)) {
+                            $requestedVersion = $match[1];
+                            $actionLabel = 'RPZ consultada';
+                        }
                         $context = $rpzContext[$log->id] ?? [];
                         if (isset($context['revision'])) {
                             $actionLabel = 'RPZ publicada';
@@ -222,7 +227,7 @@
                         }
                         $searchText = mb_strtolower(implode(' ', [
                             $log->action, $actionLabel, $actor, $target, $origin, $log->created_at->format('d/m/Y H:i:s'),
-                            $severity, $description, $client, $context['server'] ?? '', $context['revision'] ?? '',
+                            $severity, $description, $client, $requestedVersion, $context['server'] ?? '', $context['revision'] ?? '',
                             isset($context['requests']) ? $context['requests']->pluck('ip_address')->implode(' ') : '',
                         ]));
                         $compact = $log->adminSummary($targetName, $context['server'] ?? null);
@@ -271,6 +276,8 @@
                                 <strong class="audit-action{{ $log->action === 'rpz.build_failed' && str_starts_with((string) $log->description, 'Candidato ') ? ' audit-neutral' : '' }}" title="{{ $log->action }}">{{ $actionLabel }}</strong>
                                 @if (isset($context['revision']))
                                     <span class="audit-version">Versão {{ $context['revision'] }}</span>
+                                @elseif ($requestedVersion !== null)
+                                    <span class="audit-version">Versão {{ $requestedVersion }}</span>
                                 @endif
                                 @if (in_array($bucket, ['danger', 'warning'], true))
                                     <span class="audit-severity-pill">{{ $severity }}</span>
@@ -315,7 +322,7 @@
                                 <p class="audit-description">{{ $description }}</p>
                             @endif
                         </div>
-                        @unless ($compact || ($log->action === 'rpz.version_published' && isset($overview[$log->empresa_id]) && isset($context['revision'])))
+                        @unless ($compact || $requestedVersion !== null || ($log->action === 'rpz.version_published' && isset($overview[$log->empresa_id]) && isset($context['revision'])))
                         <details class="audit-details">
                             <summary>Detalhes</summary>
                             <div class="audit-meta">

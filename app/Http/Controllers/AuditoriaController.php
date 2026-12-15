@@ -61,11 +61,14 @@ class AuditoriaController extends Controller
         if ($query !== '') {
             $builder->where(function ($q) use ($query) {
                 $like = '%'.$query.'%';
+                $ascii = \Illuminate\Support\Str::ascii($query);
                 $q->where('action', 'like', $like)
                     ->orWhere('description', 'like', $like)
                     ->orWhere('ip_address', 'like', $like)
                     ->orWhereHas('user', fn ($u) => $u->where('name', 'like', $like))
-                    ->orWhereHas('empresa', fn ($e) => $e->where('nome', 'like', $like));
+                    ->orWhereHas('empresa', fn ($e) => $e->where(fn ($names) => $names
+                        ->where('nome', 'like', $like)
+                        ->when($ascii !== '' && $ascii !== $query, fn ($q) => $q->orWhere('nome', 'like', '%'.$ascii.'%'))));
             });
         }
 
@@ -88,13 +91,17 @@ class AuditoriaController extends Controller
         } elseif ($viewMode === 'consultas') {
             $builder->where('action', 'rpz.endpoint.downloaded');
         } elseif ($ocultarRotina) {
+            if ($categoryFilter !== 'endpoint') {
+                $builder->where('action', '!=', 'rpz.notify.unconfirmed');
+            }
             $builder->where(fn ($q) => $q->where('action', '!=', 'lista.externa.sync')->orWhereNull('description')
                     ->orWhere('description', 'not like', 'Lista externa "%" sincronizada: % ativos no feed, 0 novos, 0 desativados'))
                 ->where(fn ($q) => $q->where('action', '!=', 'rpz.build_failed')->orWhereNull('description')
                     ->orWhere(fn ($q) => $q->where('description', 'not like', 'Candidato descartado por ficar obsoleto durante o build (%')
                         ->where('description', 'not like', 'Candidato obsoleto no momento da publicacao (%')));
+            $builder->where(fn ($q) => $q->where('action', '!=', 'rpz.endpoint.downloaded')->orWhereNotNull('empresa_id'));
             $builder->whereNotIn('action', [
-                'health.ok', 'rpz.endpoint.downloaded', 'backup.r2_uploaded',
+                'health.ok', 'backup.r2_uploaded',
                 'rpz.build_started', 'rpz.build_validated', 'rpz.build_unchanged',
             ]);
         }
@@ -115,7 +122,7 @@ class AuditoriaController extends Controller
         $overview = $viewMode === 'resumo' && $ocultarRotina && $query === '' && $categoryFilter === 'all'
             && $userFilter === 'all' && $bucketFilter === 'all' && $dataInicio === '' && $dataFim === ''
             ? $this->clientOverview() : collect();
-        $publicationGroups = $securityDays = $activityGroups = collect();
+        $requestGroups = $publicationGroups = $securityDays = $activityGroups = collect();
         if (in_array($viewMode, ['resumo', 'seguranca'], true) && $ocultarRotina) {
             $securityDays = $logs->toBase()
                 ->filter(fn ($log) => in_array($log->action, ['security.ip_banned', 'security.ip_unbanned'], true)
@@ -125,12 +132,15 @@ class AuditoriaController extends Controller
                 ->keyBy(fn ($day) => $day->first()->id);
         }
         if ($viewMode === 'resumo' && $ocultarRotina) {
+            // A consulta tem horário próprio e não implica uma nova publicação.
+            $requestGroups = $logs->toBase()->where('action', 'rpz.endpoint.downloaded')
+                ->groupBy('empresa_id');
             $activityGroups = $this->activityGroups($logs);
             $publicationGroups = $logs->toBase()->filter(fn ($log) => $log->action === 'rpz.version_published'
                 && $log->empresa_id !== null && $log->user_id === null)
                 ->groupBy('empresa_id')->keyBy(fn ($group) => $group->first()->id);
         }
-        $hiddenIds = $publicationGroups->concat($securityDays)->concat($activityGroups)->flatMap(fn ($group) => $group->skip(1)->pluck('id'))->flip();
+        $hiddenIds = $publicationGroups->concat($requestGroups)->concat($securityDays)->concat($activityGroups)->flatMap(fn ($group) => $group->skip(1)->pluck('id'))->flip();
         $rows = $logs->reject(fn ($log) => $hiddenIds->has($log->id))->values();
         $visibleLogs = new LengthAwarePaginator(
             $rows->forPage($page, self::PER_PAGE)->values(),

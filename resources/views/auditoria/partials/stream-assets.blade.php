@@ -119,11 +119,12 @@
         const empty = document.getElementById('audit-search-empty');
         if (!search || !empty) return;
 
+        const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
         search.addEventListener('input', () => {
-            const query = search.value.trim().toLowerCase();
+            const query = normalize(search.value.trim());
             let visible = 0;
             events.forEach(event => {
-                event.hidden = !event.dataset.auditSearch.toLowerCase().includes(query);
+                event.hidden = !normalize(event.dataset.auditSearch).includes(query);
                 if (!event.hidden) visible++;
             });
             empty.hidden = visible !== 0;

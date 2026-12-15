@@ -112,7 +112,15 @@ No Resumo sem filtros, abra **RPZ por cliente** para ver todas as empresas ativa
 - A linha do tempo mantém a última publicação automática de cada cliente dentro da seleção. Abra **Publicações RPZ** para examinar versões individuais.
 - O Fail2ban aparece no Resumo com os totais diários dentro da seleção. **Ver IPs** abre as ocorrências do dia. A aba **Segurança · Fail2ban** permite expandir cada dia. Uma ocorrência isolada aparece diretamente.
 - Sincronizações de fontes distintas da mesma empresa em até cinco minutos aparecem juntas. É uma aproximação porque o histórico não identifica a execução. Uma fonte repetida inicia outro grupo. Falhas de sincronização ficam separadas.
-- Alertas de disco são agrupados por dia. Avisos RPZ sem confirmação são agrupados por dia, empresa, servidor e destino. Expanda o grupo para ver os horários.
+- Alertas de disco são agrupados por dia. Os avisos de atualização sem confirmação ficam fora do Resumo padrão. Em **Pesquisar e filtrar eventos**, selecione a categoria **RPZ** para vê-los agrupados por dia, empresa, servidor e destino. Expanda o grupo para ver os horários.
 - O resumo oculta sincronizações sem mudanças e candidatos RPZ descartados por obsolescência. Para conferir esses registros, marque **Mostrar eventos individuais, rotina e etapas técnicas**. A apresentação preserva os registros originais.
 
 Validação em SQLite com 65 testes e 559 asserções. Em Chromium, seis estados da página foram verificados em 320, 390, 768 e 1366 pixels. A alteração é exclusiva do Admin e dispensa migração.
+
+## Horário da consulta na atividade recente
+
+O Resumo mostra a última consulta RPZ registrada para cada empresa dentro da seleção, na posição do horário do acesso. A publicação ocupa outra linha, com a hora em que a versão ficou disponível. Os indicadores incluem as consultas antes do agrupamento. Para conferir todos os acessos da seleção, abra **Consultas RPZ**. A versão vem do próprio evento quando disponível. O nome da empresa também pode ser pesquisado com acento quando o cadastro não tem acento.
+
+Em **Servidores**, o horário da última consulta é específico do servidor. Compare com a mesma zona e o mesmo acesso. Uma consulta repetida à mesma versão atualiza o horário sem gerar uma publicação. Um aviso sem confirmação é uma tentativa de notificar o DNS e não comprova que ele tenha consultado a lista. Para ver os avisos separadamente, marque **Mostrar eventos individuais, rotina e etapas técnicas**.
+
+Validação desta revisão em SQLite com 67 testes e 576 asserções, incluindo ordenação das consultas entre outras categorias, busca por nome e exibição dos avisos pelo filtro RPZ. Seis estados da página foram renderizados com HTTP 200.
