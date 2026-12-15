@@ -122,7 +122,7 @@
 
     <div class="panel audit-results">
         <div class="panel-header">
-            <div><h2>{{ ['resumo' => 'Atividade recente', 'publicacoes' => 'Versões publicadas', 'consultas' => 'Consultas à zona da empresa'][$viewMode] }}</h2>@if ($summaries)<p class="audit-help">Publicações agrupadas por cliente. Os totais contam cada evento.</p>@elseif ($viewMode !== 'resumo')<p class="audit-help">A consulta registra o acesso à lista. A ativação no DNS não é confirmada pelo painel.</p>@endif</div>
+            <div><h2>{{ ['resumo' => 'Atividade recente', 'publicacoes' => 'Versões publicadas', 'consultas' => 'Consultas à zona da empresa'][$viewMode] }}</h2>@if ($summaries || $securityDays->isNotEmpty())<p class="audit-help">RPZ por cliente · Fail2ban por dia · Totais por evento</p>@elseif ($viewMode !== 'resumo')<p class="audit-help">A consulta registra o acesso à lista. A ativação no DNS não é confirmada pelo painel.</p>@endif</div>
             <span class="audit-order">Mais recentes primeiro</span>
         </div>
 
@@ -137,6 +137,34 @@
         @else
             <ul class="audit-stream" aria-label="Eventos de auditoria">
                 @foreach ($visibleLogs as $log)
+                    @if (isset($securityDays[$log->id]))
+                        @php
+                            $day = $securityDays[$log->id];
+                            $bans = $day->where('action', 'security.ip_banned')->count();
+                            $unbans = $day->count() - $bans;
+                            $terms = mb_strtolower('Fail2ban bloqueios desbloqueios '.$log->created_at->format('d/m/Y').' '.$day->pluck('description')->implode(' '));
+                        @endphp
+                        <li class="audit-event audit-security-day" data-audit-search="{{ $terms }}">
+                            <time class="audit-date" datetime="{{ $log->created_at->toIso8601String() }}"><strong>{{ $log->created_at->format('H:i:s') }}</strong><span>{{ $log->created_at->format('d/m/Y') }}</span></time>
+                            <details>
+                                <summary>
+                                    <strong>Fail2ban</strong>
+                                    <span>{{ $bans }} {{ $bans === 1 ? 'bloqueio' : 'bloqueios' }} · {{ $unbans }} {{ $unbans === 1 ? 'desbloqueio' : 'desbloqueios' }}</span>
+                                </summary>
+                                <ul>
+                                    @foreach ($day as $event)
+                                        @php [$label, $items] = $event->adminSummary(null, null); @endphp
+                                        <li>
+                                            <time datetime="{{ $event->created_at->toIso8601String() }}">{{ $event->created_at->format('H:i:s') }}</time>
+                                            <span>{{ $label }}</span>
+                                            <span>{{ $items[1] }}{{ $items[2] ? ' · '.$items[2] : '' }}</span>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </details>
+                        </li>
+                        @continue
+                    @endif
                     @php
                         $bucket = \App\Models\AuditLog::bucket($log->action);
                         $severity = \App\Models\AuditLog::bucketLabel($bucket);

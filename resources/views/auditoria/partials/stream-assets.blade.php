@@ -40,6 +40,12 @@
     .admin-audit .audit-consultation.is-current::before { background: var(--green, #1f9d73); }
     .admin-audit .audit-action[title="lista.externa.sync_falhou"] { color: var(--danger); }
     .admin-audit .audit-version { color: var(--cyan); font-variant-numeric: tabular-nums; }
+    .admin-audit .audit-security-day details { grid-column: 2 / -1; min-width: 0; }
+    .admin-audit .audit-security-day summary { cursor: pointer; line-height: 1.8; color: var(--text-soft); }
+    .admin-audit .audit-security-day strong { margin-right: 10px; font-size: 13px; color: var(--text); }
+    .admin-audit .audit-security-day ul { padding: 0; margin: 8px 0 0; list-style: none; }
+    .admin-audit .audit-security-day li { display: flex; flex-wrap: wrap; gap: 4px 12px; border-top: 1px solid var(--border-soft); padding: 8px 0; }
+    .admin-audit .audit-security-day li time, .admin-audit .audit-security-day li span:last-child { color: var(--text-muted); }
     .admin-audit .audit-details { font-size: 12px; color: var(--text-muted); }
     .admin-audit .audit-details summary { cursor: pointer; padding: 3px 0; }
     .admin-audit .audit-details[open] { grid-column: 2 / -1; }
@@ -81,7 +87,7 @@
         .admin-audit .audit-filter-actions { width: 100%; }
         .admin-audit .audit-filter-actions .button { flex: 1; justify-content: center; }
         .admin-audit .audit-event { grid-template-columns: minmax(0, 1fr); padding: 14px; gap: 10px; }
-        .admin-audit .audit-details[open] { grid-column: 1; }
+        .admin-audit .audit-security-day details, .admin-audit .audit-details[open] { grid-column: 1; }
         .admin-audit .audit-date { display: flex; align-items: baseline; gap: 8px; }
         .admin-audit .audit-order { display: none; }
         .app-content:has(.admin-audit) .app-topbar, .app-content:has(.admin-audit) .topbar-actions { gap: 8px; }

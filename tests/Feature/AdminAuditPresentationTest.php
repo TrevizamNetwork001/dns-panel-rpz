@@ -13,6 +13,48 @@ class AdminAuditPresentationTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_daily_security_summary_preserves_counts_search_and_individual_history(): void
+    {
+        $this->freezeTime();
+        foreach (range(1, 52) as $i) {
+            $ban = $i % 2 === 0;
+            $ip = '192.0.2.'.$i;
+            AuditLog::create([
+                'action' => $ban ? 'security.ip_banned' : 'security.ip_unbanned',
+                'description' => "IP $ip ".($ban ? 'bloqueado' : 'desbloqueado').' pelo fail2ban (jail sshd)',
+                'created_at' => $i <= 2 ? now()->subDay() : now(),
+            ]);
+        }
+        $this->actingAs(User::factory()->admin()->create());
+        $response = $this->get(route('auditoria.index'))->assertOk()->assertViewHas('totalFiltered', 52)
+            ->assertSeeText('25 bloqueios · 25 desbloqueios')->assertSeeText('1 bloqueio · 1 desbloqueio')
+            ->assertSeeText('192.0.2.52')->assertSeeText('192.0.2.1');
+        $this->assertSame(2, $response->viewData('visibleLogs')->total());
+        $this->get(route('auditoria.index', ['q' => '192.0.2.42']))->assertOk()
+            ->assertViewHas('totalFiltered', 1)->assertSeeText('IP bloqueado · 192.0.2.42');
+        $this->assertSame(52, $this->get(route('auditoria.index', ['ocultar_rotina' => '0']))->assertOk()->viewData('visibleLogs')->total());
+    }
+
+    public function test_old_company_request_is_distinguished_from_an_individual_server_and_respects_date_filter(): void
+    {
+        $server = \App\Models\Servidor::factory()->create();
+        $key = 'company:'.$server->empresa_id;
+        AuditLog::create([
+            'empresa_id' => $server->empresa_id, 'action' => 'rpz.version_published',
+            'description' => "Nova versão RPZ publicada ($key, revision 386, 100 bytes, 10ms)", 'created_at' => now(),
+        ]);
+        foreach ([[$key, 304, 17], ['server:'.$server->id, 385, 1]] as [$zone, $revision, $days]) {
+            \App\Models\ServerSyncLog::create([
+                'servidor_id' => $server->id, 'zone_key' => $zone, 'revision' => $revision,
+                'ip_address' => '192.0.2.1', 'dominios_count' => 1, 'created_at' => now()->subDays($days),
+            ]);
+        }
+        $this->actingAs(User::factory()->admin()->create())->get(route('auditoria.index'))->assertOk()
+            ->assertSeeText('Publicada 386 · Consultada 304')->assertSeeText(now()->subDays(17)->format('d/m/Y'));
+        $this->get(route('auditoria.index', ['data_inicio' => today()->toDateString()]))->assertOk()
+            ->assertSeeText('Sem consulta registrada')->assertDontSeeText('Consultada 304');
+    }
+
     public function test_recognized_admin_events_are_readable_without_duplicate_details(): void
     {
         $admin = User::factory()->admin()->create(['name' => 'Operador']);

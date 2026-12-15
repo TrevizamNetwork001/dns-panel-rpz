@@ -100,13 +100,19 @@ class AuditoriaController extends Controller
 
         $totalFiltered = $logs->count();
         // Uma linha por cliente no resumo, antes de paginar. Falhas e ações humanas continuam individuais.
-        $publicationGroups = collect();
+        $publicationGroups = $securityDays = collect();
         if ($viewMode === 'resumo' && $ocultarRotina) {
+            $securityDays = $logs->toBase()
+                ->filter(fn ($log) => in_array($log->action, ['security.ip_banned', 'security.ip_unbanned'], true)
+                    && $log->adminSummary(null, null) !== null)
+                ->groupBy(fn ($log) => $log->created_at->toDateString())
+                ->filter(fn ($day) => $day->count() > 1)
+                ->keyBy(fn ($day) => $day->first()->id);
             $publicationGroups = $logs->toBase()->filter(fn ($log) => $log->action === 'rpz.version_published'
                 && $log->empresa_id !== null && $log->user_id === null)
                 ->groupBy('empresa_id')->keyBy(fn ($group) => $group->first()->id);
         }
-        $hiddenIds = $publicationGroups->flatMap(fn ($group) => $group->skip(1)->pluck('id'))->flip();
+        $hiddenIds = $publicationGroups->concat($securityDays)->flatMap(fn ($group) => $group->skip(1)->pluck('id'))->flip();
         $rows = $logs->reject(fn ($log) => $hiddenIds->has($log->id))->values();
         $visibleLogs = new LengthAwarePaginator(
             $rows->forPage($page, self::PER_PAGE)->values(),
@@ -152,11 +158,35 @@ class AuditoriaController extends Controller
                 $summaries[$id] = compact('primary', 'last');
             }
         }
+        // Uma consulta empresarial anterior pode ficar fora da janela de publicações.
+        // Não ampliar o período quando o administrador filtrou por data ou evento.
+        if ($dataInicio === '' && $dataFim === '' && $query === '' && $userFilter === 'all' && $bucketFilter === 'all') {
+            $missing = [];
+            foreach ($summaries as $id => $summary) {
+                if (! $summary['last']) {
+                    $missing['company:'.$groups[$id]->first()->empresa_id] = $id;
+                }
+            }
+            if ($missing) {
+                $latest = \App\Models\ServerSyncLog::query()
+                    ->whereIn('zone_key', array_keys($missing))->whereNotNull('revision')
+                    ->whereNotIn('ip_address', ['', '::1', '127.0.0.1'])
+                    ->selectRaw('zone_key, revision, created_at, ip_address, ROW_NUMBER() OVER (PARTITION BY zone_key ORDER BY created_at DESC, id DESC) AS position_in_zone');
+                $records = \App\Models\ServerSyncLog::fromSub($latest, 'recent_syncs')->where('position_in_zone', 1)->get();
+                foreach ($records as $record) {
+                    $id = $missing[$record->zone_key];
+                    $primary = $summaries[$id]['primary'];
+                    if ($record->revision < $primary['revision'] && $record->created_at->lt($primary['at'])) {
+                        $summaries[$id]['last'] = ['revision' => $record->revision, 'at' => $record->created_at, 'ip' => $record->ip_address];
+                    }
+                }
+            }
+        }
         $users = User::orderBy('name')->get(['id', 'name']);
 
         return view('auditoria.index', compact(
             'visibleLogs', 'totalFiltered', 'recentCount', 'authFailureCount', 'destructiveCount',
-            'query', 'bucketFilter', 'categoryFilter', 'userFilter', 'dataInicio', 'dataFim', 'ocultarRotina', 'users', 'targetNames', 'viewMode', 'rpzContext', 'summaries'
+            'query', 'bucketFilter', 'categoryFilter', 'userFilter', 'dataInicio', 'dataFim', 'ocultarRotina', 'users', 'targetNames', 'viewMode', 'rpzContext', 'summaries', 'securityDays'
         ));
     }
 

@@ -103,3 +103,11 @@ Validação em ambiente isolado com 55 testes e 490 asserções. Em Chromium, ve
 Na instalação revisada, em 12/12/2026, o kernel registrou o encerramento do validador `named-checkzone` por falta de memória às 05h11min33s e às 11h11min48s de Brasília. Em ambos os casos o contêiner atingiu 384 MiB. A mesma zona teve publicações bem-sucedidas 33 e 31 segundos depois, respectivamente. O contêiner antigo já não estava disponível para identificar o serviço com certeza. Essa revisão mudou apenas a exibição dos eventos, sem modificar os limites de memória ou os procedimentos de validação.
 
 Passaram 61 testes com 527 asserções, incluindo proteção das fontes externas e apresentação administrativa. A conferência em Chromium cobriu cinco estados da tela em quatro larguras.
+
+## Eventos diários do Fail2ban e consultas anteriores
+
+No **Resumo**, os bloqueios e desbloqueios reconhecidos do Fail2ban são agrupados por data antes da paginação. A linha ocupa a posição da ocorrência mais recente do dia. Expanda para conferir horários, endereços, serviços e ações. As quantidades contam ocorrências da seleção, incluindo repetições do mesmo endereço, dentro da janela de até 1.000 eventos. Uma única ocorrência continua aparecendo diretamente. Pesquise um IP ou marque **Incluir rotina e etapas técnicas antigas** para consultar registros individuais.
+
+No resumo sem busca ou restrição de período, se as publicações da janela não registrarem consulta, o painel procura a consulta anterior à publicação mais recente da empresa. Mostra o IP, a data e a versão anterior somente quando a consulta pertence à mesma zona empresarial e a revisão é menor. Uma consulta ao servidor individual não substitui a da empresa. A consulta antiga não confirma o uso da lista atual.
+
+A validação em SQLite passou em 63 testes com 545 asserções, incluindo agrupamento de 52 registros em dois dias, busca por IP, separação entre zonas e filtro de data. Nenhum registro foi excluído.
