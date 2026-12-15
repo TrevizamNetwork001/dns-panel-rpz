@@ -68,7 +68,7 @@ class AdminSourcesPresentationTest extends TestCase
         $empresa = Empresa::factory()->create();
         Lista::factory()->create(['nome' => 'ANATEL', 'origem' => 'anatel', 'empresa_id' => null]);
         $externa = Lista::factory()->externa()->create(['nome' => 'Anatel', 'empresa_id' => null, 'last_sync_at' => now()->subHours(2)]);
-        Lista::factory()->create(['nome' => 'Fonte própria', 'origem' => 'manual', 'empresa_id' => $empresa->id]);
+        $manual = Lista::factory()->create(['nome' => 'Fonte própria', 'origem' => 'manual', 'empresa_id' => $empresa->id]);
         Dominio::factory()->for($externa)->count(1001)->create();
 
         $response = $this->actingAs($admin)->get(route('listas.index'));
@@ -80,9 +80,16 @@ class AdminSourcesPresentationTest extends TestCase
             ->assertSee('Catálogo')
             ->assertSee('Externa')
             ->assertSee('Própria')
-            ->assertSee('Ver detalhes')
-            ->assertSee('Histórico')
-            ->assertSee('Pausar sincronização');
+            ->assertDontSee('Ver detalhes')
+            ->assertDontSee('class="actions-menu-toggle"', false)
+            ->assertSee(route('listas.show', $externa))
+            ->assertSee(route('listas.botnet-c2'));
+
+        $this->get(route('listas.show', $externa))->assertOk()
+            ->assertSee('Histórico')->assertSee('Editar fonte')
+            ->assertSee('Pausar sincronização')->assertDontSee('Remover fonte');
+        $this->get(route('listas.show', $manual))->assertOk()
+            ->assertSee('Remover fonte')->assertSee('value="DELETE"', false);
     }
 
     public function test_source_detail_uses_limited_preview_and_operational_summary(): void

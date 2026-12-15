@@ -47,3 +47,13 @@ Em Domínios, até 1000 px cada registro mostra domínio, fontes, datas, situaç
 A validação usou Laravel com SQLite temporário, dados fictícios e Chromium nas larguras de 320, 390, 768 e 1366 px. Foram 46 páginas ou estados do Admin e quatro controles do cliente (Dashboard, Domínios, Fontes e Servidores). As 200 verificações de largura passaram sem rolagem horizontal da página. No Admin também foram conferidos os tamanhos do título e do primeiro subtítulo disponível. Em Domínios foram abertos o menu de ações e o cadastro com filtro de fonte, sem enviar alterações. O teste de DNS Recursivo usou um ambiente sem rede e não executou instalações.
 
 Para conferir uma instalação nova, abra Dashboard e Domínios nos dois perfis. No Admin, confira o menu de ações em uma tela estreita e os dois campos de data. Em seguida abra Auditoria, Perfil e as exceções de uma empresa para conferir a tipografia. As alterações estão nas views Blade e entram na imagem montada pelo projeto.
+
+## Navegação em Fontes
+
+A tabela do Admin tem seis colunas. Clique no nome da fonte para abrir os detalhes. A coluna de três pontos e o atalho repetido “Ver detalhes” foram removidos, inclusive no cartão para celular.
+
+- As fontes cadastradas oferecem Histórico e Editar fonte no cabeçalho dos detalhes.
+- Fontes externas permitem pausar ou reativar a sincronização. Fontes próprias oferecem Remover fonte, com confirmação no envio.
+- Quando a zona da botnet.cl C2 está publicada, a página de detalhes oferece Abrir zona RPZ.
+
+Em ambiente isolado, 36 testes passaram com 489 asserções. Em Chromium, conferimos nove linhas de exemplo, seis colunas, links pelos nomes, ausência do menu e disponibilidade das ações nos detalhes nas quatro larguras. A remoção de dados reais não foi executada.

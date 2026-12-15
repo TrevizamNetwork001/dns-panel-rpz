@@ -43,7 +43,6 @@
                             @if (auth()->user()->isAdmin())
                             <th aria-sort="descending">Última atualização</th>
                             <th>Status</th>
-                            <th class="table-actions-column"></th>
                             @endif
                         </tr>
                     </thead>
@@ -78,27 +77,6 @@
                                     <span class="status-pill @if($lista->status === 'active') is-active @else is-inactive @endif">
                                         {{ $lista->status === 'active' ? 'Ativa' : 'Inativa' }}
                                     </span>
-                                </td>
-                                <td data-label="Ações">
-                                    <x-actions-menu label="Ações da fonte {{ $lista->nome }}">
-                                            <a href="{{ route('listas.show', $lista) }}" class="actions-menu-item">Ver detalhes</a>
-                                            <a href="{{ route('listas.edit', $lista) }}" class="actions-menu-item">Editar</a>
-                                            <a href="{{ route('listas.historico', $lista) }}" class="actions-menu-item">Histórico</a>
-                                            @if ($lista->isExterna())
-                                                <form action="{{ route('listas.toggle-sync', $lista) }}" method="POST">
-                                                    @csrf
-                                                    @method('PATCH')
-                                                    <button type="submit" class="actions-menu-item">{{ $lista->sync_ativo ? 'Pausar sincronização' : 'Reativar sincronização' }}</button>
-                                                </form>
-                                            @else
-                                                <div class="actions-menu-divider"></div>
-                                                <form action="{{ route('listas.destroy', $lista) }}" method="POST">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="actions-menu-item actions-menu-item-danger" onclick="return confirm('Remover fonte?')">Remover</button>
-                                                </form>
-                                            @endif
-                                    </x-actions-menu>
                                 </td>
                                 @endif
                             </tr>

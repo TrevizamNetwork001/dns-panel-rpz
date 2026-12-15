@@ -44,5 +44,13 @@
                 <section class="panel source-wide"><div class="panel-header"><div><h2>Importações ANATEL</h2><p>Envie os arquivos, revise a prévia e aprove a publicação.</p></div><a class="button button-primary" href="{{ route('anatel.dashboard', ['lista' => $lista->id]) }}">Importar PDFs</a></div><div class="source-actions"><a class="button button-secondary" href="{{ route('anatel.history', $lista) }}">Histórico de importações</a><a class="button button-secondary" href="{{ route('anatel.exclusions', $lista) }}">Exclusões</a></div></section>
             @endif
         </div>
+        @unless ($lista->isExterna())
+            <form class="source-actions" action="{{ route('listas.destroy', $lista) }}" method="POST"
+                  onsubmit="return confirm('Remover esta fonte?')">
+                @csrf
+                @method('DELETE')
+                <button class="button button-secondary" type="submit">Remover fonte</button>
+            </form>
+        @endunless
     </div>
 @endsection

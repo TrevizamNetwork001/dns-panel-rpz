@@ -26,12 +26,4 @@
             {{ $publishedAt ? 'Ativa' : 'Aguardando publicação' }}
         </span>
     </td>
-    <td data-label="Ações">
-        <x-actions-menu label="Ações da fonte botnet.cl">
-            <a class="actions-menu-item" href="{{ route('listas.botnet-c2') }}">Ver detalhes</a>
-            @if ($publishedAt)
-                <a class="actions-menu-item" href="{{ route('rpz.botnet-c2') }}">Abrir zona RPZ</a>
-            @endif
-        </x-actions-menu>
-    </td>
 </tr>
