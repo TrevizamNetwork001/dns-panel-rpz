@@ -176,6 +176,27 @@ services:
     mem_limit: 384m
     cpus: "0.50"
 
+  rpz-retention:
+    image: dns-panel-rpz-app:rpz-company-primary-20261023
+    user: www-data
+    network_mode: none
+    read_only: true
+    init: true
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    volumes:
+      - staging-data:/data:ro
+      - staging-storage:/var/www/html/storage
+      - ./scripts/rpz-retention.php:/retention.php:ro
+    command: [/bin/sh, -c, 'while true; do php /retention.php --apply && sleep 86400 || sleep 3600; done']
+    healthcheck: {disable: true}
+    mem_limit: 96m
+    cpus: "0.25"
+    logging:
+      driver: json-file
+      options: {max-size: 1m, max-file: "3"}
+
   backup:
     <<: *runtime
     stop_signal: SIGTERM
