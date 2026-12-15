@@ -18,7 +18,7 @@ for ($i=1; $i<=17; $i++) {
     touch($path, $i === 3 ? $now - 14*86400 : $now - 30*86400);
     $insert->execute([$i, $i === 1 ? 'published' : 'superseded',
         $i === 4 ? '../backup' : "rpz/1/versions/$i.zone", hash('sha256','a'),
-        $i === 17 ? '2026-12-14' : '2026-11-01']);
+        $i === 17 ? '2026-12-14 00:00:00' : '2026-11-01 00:00:00']);
 }
 unlink("$dir/5.zone");
 symlink("$dir/1.zone", "$dir/5.zone");
@@ -44,3 +44,51 @@ rmdir("$root/rpz/1");
 rmdir("$root/rpz");
 rmdir($root);
 echo "OK\n";
+
+$root = sys_get_temp_dir().'/retention-'.bin2hex(random_bytes(6));
+$dir = "$root/rpz/1/versions";
+mkdir($dir, 0700, true);
+$db->exec('DELETE FROM rpz_zone_versions');
+$data = str_repeat("blocked.example CNAME .\n", 32768);
+$size = strlen($data);
+$hash = hash('sha256', $data);
+for ($i=1; $i<=14; $i++) {
+    $path = "$dir/$i.zone";
+    file_put_contents($path, $data);
+    touch($path, $now - ($i === 3 ? 86400 : 2*86400));
+    $insert->execute([$i, $i === 1 ? 'published' : 'superseded',
+        "rpz/1/versions/$i.zone", $hash, '2026-12-13 06:00:00']);
+}
+$db->exec("UPDATE rpz_zone_versions SET file_size=$size");
+function checkRetention(bool $ok): void
+{
+    if (!$ok) {
+        throw new RuntimeException('Falha no teste de compactação');
+    }
+}
+checkRetention(retainRpz($db, $root, false, $now)['to_compress'] === 2);
+checkRetention(count(glob("$dir/*.zone")) === 14);
+$version = (object) ['file_hash' => $hash, 'file_size' => $size];
+$original = "$dir/2.zone";
+$archive = $original.'.gz';
+file_put_contents($archive, substr(gzencode($data), 0, -4));
+checkRetention(!verifyRpzGzip($archive, $version));
+$stats = retainRpz($db, $root, true, $now);
+checkRetention($stats['errors'] === 1 && is_file($original) && $stats['compressed'] === 1);
+unlink($archive);
+$stats = retainRpz($db, $root, true, $now);
+checkRetention($stats['compressed'] === 1 && $stats['errors'] === 0);
+checkRetention(!is_file($original) && gzdecode(file_get_contents($archive)) === $data);
+checkRetention(is_file("$dir/1.zone") && is_file("$dir/3.zone") && is_file("$dir/5.zone"));
+checkRetention(filemtime($archive) === $now - 2*86400);
+checkRetention(retainRpz($db, $root, true, $now)['to_compress'] === 0);
+$stats = retainRpz($db, $root, true, $now + 13*86400);
+checkRetention($stats['removed'] === 2 && !is_file($archive) && is_file("$dir/1.zone"));
+foreach (glob("$dir/*") as $file) {
+    unlink($file);
+}
+rmdir($dir);
+rmdir("$root/rpz/1");
+rmdir("$root/rpz");
+rmdir($root);
+echo "Compactação OK\n";

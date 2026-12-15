@@ -18,8 +18,11 @@ class ProcessAnatelImport implements ShouldQueue
 
     public int $tries = 1;
 
-    public function __construct(public int $importId)
+    public ?string $requestIp = null;
+
+    public function __construct(public int $importId, ?string $requestIp = null)
     {
+        $this->requestIp = $requestIp;
         $this->timeout = max(30, (int) config('anatel.extract_timeout') + 30);
     }
 
@@ -46,6 +49,6 @@ class ProcessAnatelImport implements ShouldQueue
 
     private function audit(AnatelImport $import, string $action, string $description): void
     {
-        AuditLog::create(['user_id' => $import->user_id, 'empresa_id' => $import->lista->empresa_id, 'action' => $action, 'target_type' => 'anatel_import', 'target_id' => $import->id, 'description' => $description, 'ip_address' => null, 'created_at' => now()]);
+        AuditLog::create(['user_id' => $import->user_id, 'empresa_id' => $import->lista->empresa_id, 'action' => $action, 'target_type' => 'anatel_import', 'target_id' => $import->id, 'description' => $description, 'ip_address' => $this->requestIp, 'created_at' => now()]);
     }
 }

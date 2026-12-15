@@ -82,7 +82,7 @@ App\Models\User::create([
 
 ### Painel independente em VPS nova (instalador)
 
-Para instalar outro painel do zero, use o [passo a passo com um único `.sh`](docs/INSTALACAO-NOVA.md). O instalador constrói as imagens a partir do código, cria banco e administrador próprios e sobe HTTPS e serviços automáticos com `compose.install.yml`.
+Para instalar outro painel do zero, use o [passo a passo com um único `.sh`](docs/INSTALACAO-NOVA.md). O instalador constrói as imagens a partir do código, cria banco e administrador próprios e sobe HTTPS e serviços automáticos com `compose.install.yml`. A instalação pela `master` inclui o módulo DNS recursivo, o catálogo botnet.cl e a [compactação e retenção automática do histórico RPZ](docs/retencao-rpz.md).
 
 ### Ambiente legado de produção (Docker)
 

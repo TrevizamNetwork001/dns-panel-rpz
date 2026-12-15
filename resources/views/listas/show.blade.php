@@ -46,14 +46,14 @@
             @if (auth()->user()->isAdmin())
             @php
                 $tipo = $lista->isExterna() ? 'Externa' : ($lista->empresa_id ? 'Própria' : 'Catálogo');
-                $ultimaAtualizacao = $lista->last_sync_at ?? $lista->updated_at;
+                $ultimaAtualizacao = $lista->ultimaAtualizacaoFonte();
             @endphp
             <dl class="details-list">
                 <div><dt>Status</dt><dd><span class="status-pill @if($lista->status === 'active') is-active @else is-inactive @endif">{{ $lista->status === 'active' ? 'Ativa' : 'Inativa' }}</span></dd></div>
                 <div><dt>Tipo</dt><dd>{{ $tipo }}</dd></div>
                 <div><dt>Escopo</dt><dd>{{ $lista->empresa?->nome ?? 'Catálogo / todas as empresas' }}</dd></div>
                 <div><dt>Domínios ativos</dt><dd class="table-mono">{{ number_format($lista->dominios_ativos_count, 0, ',', '.') }}</dd></div>
-                <div><dt>Última atualização</dt><dd><time datetime="{{ $ultimaAtualizacao?->toIso8601String() }}" title="{{ $ultimaAtualizacao?->format('d/m/Y H:i:s') ?? 'Sem atualização' }}">{{ \App\Http\Controllers\DashboardController::relativoPt($ultimaAtualizacao) }}</time></dd></div>
+                <div><dt>{{ $lista->isAnatel() ? "Última publicação por PDF" : "Última atualização" }}</dt><dd><time datetime="{{ $ultimaAtualizacao?->toIso8601String() }}" title="{{ $ultimaAtualizacao?->format('d/m/Y H:i:s') ?? 'Sem atualização' }}">{{ \App\Http\Controllers\DashboardController::relativoPt($ultimaAtualizacao) }}</time></dd></div>
             </dl>
             @else
                 <span class="status-pill @if($lista->status === 'active') is-active @else is-inactive @endif">

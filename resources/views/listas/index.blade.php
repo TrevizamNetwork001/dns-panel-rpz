@@ -3,6 +3,9 @@
 @section('title', auth()->user()->isAdmin() ? 'Fontes' : 'Listas')
 
 @section('content')
+    @php
+        $isAdmin = auth()->user()->isAdmin();
+    @endphp
     <div class="page-heading page-heading-compact">
         <div>
             @if(auth()->user()->isAdmin())<div class="page-eyebrow"><x-ui-icon name="list" size="14" />Fontes de proteção</div>@endif
@@ -18,7 +21,7 @@
     </div>
 
     <div class="panel @if(auth()->user()->isAdmin()) admin-fontes-page @endif">
-        @if ($listas->isEmpty())
+        @if ($listas->total() === 0)
             <div class="empty-state empty-state-large">
                 <div class="empty-state-icon">+</div>
                 <div>
@@ -36,9 +39,9 @@
                             @if (auth()->user()->isAdmin())
                             <th>Empresa · Escopo</th>
                             @endif
-                            <th>Domínios ativos</th>
+                            <th>{{ $isAdmin ? 'Entradas ativas' : 'Domínios ativos' }}</th>
                             @if (auth()->user()->isAdmin())
-                            <th>Última atualização</th>
+                            <th aria-sort="descending">Última atualização</th>
                             <th>Status</th>
                             <th class="table-actions-column"></th>
                             @endif
@@ -46,6 +49,10 @@
                     </thead>
                     <tbody>
                         @foreach ($listas as $lista)
+                            @if ($isAdmin && $lista->isBotnetC2())
+                                @include('listas.botnet-source', $botnet)
+                                @continue
+                            @endif
                             @php
                                 $tipo = $lista->isExterna() && auth()->user()->isAdmin() ? 'Externa' : ($lista->empresa_id ? 'Própria' : 'Catálogo');
                                 $tipoClasse = match ($tipo) {
@@ -53,7 +60,7 @@
                                     'Própria' => 'is-active',
                                     default => 'is-muted',
                                 };
-                                $ultimaAtualizacao = $lista->last_sync_at ?? $lista->updated_at;
+                                $ultimaAtualizacao = $datas[$lista->getKey()];
                             @endphp
                             <tr>
                                 <td @class(['admin-fontes-name' => auth()->user()->isAdmin()])>

@@ -76,6 +76,32 @@ Route::middleware('auth')->group(function () {
     Route::get('/dominios', [ConsultaController::class, 'pagina'])->name('dominios.index');
 
     Route::middleware('admin')->group(function () {
+        Route::resource('dns-recursivo', \App\Http\Controllers\RecursiveDnsServerController::class)
+            ->parameters(['dns-recursivo' => 'server'])->only(['index', 'create', 'store', 'edit', 'update']);
+        Route::get('/dns-recursivo/{server}/gerenciar', [\App\Http\Controllers\RecursiveDnsServerController::class, 'manage'])
+            ->middleware('throttle:12,1,dns-recursivo-gerenciar:')->name('dns-recursivo.manage');
+        Route::post('/dns-recursivo/{server}/ajustes', [\App\Http\Controllers\RecursiveDnsServerController::class, 'change'])
+            ->middleware('throttle:3,1,dns-recursivo-ajustes:')->name('dns-recursivo.change');
+        Route::get('/dns-recursivo/{server}/historico', [\App\Http\Controllers\RecursiveDnsServerController::class, 'history'])
+            ->name('dns-recursivo.history');
+        Route::post('/dns-recursivo/{server}/diagnostico', [\App\Http\Controllers\RecursiveDnsServerController::class, 'diagnose'])
+            ->middleware('throttle:4,1')->name('dns-recursivo.diagnose');
+        Route::post('/dns-recursivo/{server}/testar-ssh', [\App\Http\Controllers\RecursiveDnsServerController::class, 'testSsh'])
+            ->middleware('throttle:4,1,dns-recursivo-teste-ssh:')->name('dns-recursivo.test-ssh');
+        Route::post('/dns-recursivo/{server}/instalacao/testar-ipv6', [\App\Http\Controllers\RecursiveDnsInstallController::class, 'testIpv6'])
+            ->middleware('throttle:4,1,dns-recursivo-teste-ipv6:')->name('dns-recursivo.install.test-ipv6');
+        Route::post('/dns-recursivo/{server}/instalacao/previa', [\App\Http\Controllers\RecursiveDnsInstallController::class, 'preview'])
+            ->name('dns-recursivo.install.preview');
+        Route::get('/dns-recursivo/{server}/instalacao/confirmar', [\App\Http\Controllers\RecursiveDnsInstallController::class, 'confirm'])
+            ->name('dns-recursivo.install.confirm');
+        Route::get('/dns-recursivo/{server}/instalacao/progresso/{token}', [\App\Http\Controllers\RecursiveDnsInstallController::class, 'progress'])
+            ->where('token', '[A-Za-z0-9]{48}')->name('dns-recursivo.install.progress');
+        Route::post('/dns-recursivo/{server}/instalacao', [\App\Http\Controllers\RecursiveDnsInstallController::class, 'apply'])
+            ->middleware('throttle:3,1')->name('dns-recursivo.install.apply');
+        Route::post('/dns-recursivo/{server}/zabbix/previa', [\App\Http\Controllers\RecursiveDnsZabbixController::class, 'preview'])
+            ->name('dns-recursivo.zabbix.preview');
+        Route::post('/dns-recursivo/{server}/zabbix', [\App\Http\Controllers\RecursiveDnsZabbixController::class, 'apply'])
+            ->middleware('throttle:3,1')->name('dns-recursivo.zabbix.apply');
         Route::get('/anatel', [AnatelDashboardController::class, 'index'])->name('anatel.dashboard');
         Route::post('/anatel/imports', [AnatelDashboardController::class, 'store'])->name('anatel.dashboard.store');
         Route::post('/anatel/imports/email', [AnatelDashboardController::class, 'importLatestEmail'])->middleware('throttle:6,1')->name('anatel.email.import');
@@ -130,9 +156,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/usuarios/{usuario}/resetar-senha', [UserController::class, 'resetPassword'])->name('usuarios.reset-password');
 
         Route::get('/configuracoes', [ConfiguracoesController::class, 'index'])->name('configuracoes.index');
-        Route::put('/configuracoes/imap', [ConfiguracoesController::class, 'updateImap'])->name('configuracoes.imap.update');
         Route::post('/configuracoes/hermes', [ConfiguracoesController::class, 'generateHermesCredential'])->middleware('throttle:6,1')->name('configuracoes.hermes.store');
         Route::delete('/configuracoes/hermes', [ConfiguracoesController::class, 'revokeHermesCredential'])->middleware('throttle:6,1')->name('configuracoes.hermes.destroy');
+        Route::put('/configuracoes/imap', [ConfiguracoesController::class, 'updateImap'])->name('configuracoes.imap.update');
         Route::put('/configuracoes/telegram', [ConfiguracoesController::class, 'updateTelegram'])->name('configuracoes.telegram.update');
         Route::post('/configuracoes/telegram/testar', [ConfiguracoesController::class, 'testTelegram'])->name('configuracoes.telegram.test');
         Route::put('/configuracoes/limpeza-servidores', [ConfiguracoesController::class, 'updateLimpezaServidores'])->name('configuracoes.limpeza-servidores.update');
@@ -146,3 +172,5 @@ Route::middleware('auth')->group(function () {
     Route::get('/listas/{lista}', [ListaController::class, 'show'])->name('listas.show');
     Route::get('/listas/{lista}/historico', [ListaController::class, 'history'])->name('listas.historico');
 });
+
+require __DIR__.'/botnet-rpz.php';

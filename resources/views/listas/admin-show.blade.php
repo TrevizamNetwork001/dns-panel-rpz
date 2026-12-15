@@ -3,7 +3,7 @@
 @section('content')
     @include('listas.partials.admin-detail-styles')
     @php
-        $ultimaAtualizacao = $lista->last_sync_at ?? $lista->updated_at;
+        $ultimaAtualizacao = $lista->ultimaAtualizacaoFonte();
         $origem = $lista->isAnatel() ? 'ANATEL / PDF' : ($lista->isExterna() ? 'Feed externo' : 'Manual');
     @endphp
     <div class="source-detail">
@@ -20,7 +20,7 @@
                     <div><dt>Empresa</dt><dd>{{ $lista->empresa?->nome ?? 'Catálogo — todas as empresas' }}</dd></div>
                     <div><dt>Domínios ativos</dt><dd class="source-number">{{ number_format($lista->dominios_ativos_count, 0, ',', '.') }}</dd></div>
                     <div><dt>Domínios inativos</dt><dd>{{ number_format($lista->dominios_count - $lista->dominios_ativos_count, 0, ',', '.') }}</dd></div>
-                    @unless($lista->isExterna())<div><dt>Última atualização</dt><dd><time datetime="{{ $ultimaAtualizacao?->toIso8601String() }}" title="{{ $ultimaAtualizacao?->format('d/m/Y H:i:s') }}">{{ \App\Http\Controllers\DashboardController::relativoPt($ultimaAtualizacao) }}</time></dd></div>@endunless
+                    @unless($lista->isExterna())<div><dt>{{ $lista->isAnatel() ? "Última publicação por PDF" : "Última atualização" }}</dt><dd><time datetime="{{ $ultimaAtualizacao?->toIso8601String() }}" title="{{ $ultimaAtualizacao?->format('d/m/Y H:i:s') }}">{{ \App\Http\Controllers\DashboardController::relativoPt($ultimaAtualizacao) }}</time></dd></div>@endunless
                 </dl>
             </section>
             <section class="panel" aria-labelledby="source-management-title">

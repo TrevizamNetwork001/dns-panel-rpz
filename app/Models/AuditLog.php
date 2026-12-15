@@ -193,6 +193,7 @@ class AuditLog extends Model
             'empresa' => 'Empresa',
             'licenca' => 'Licença',
             'servidor' => 'Servidor',
+            'recursive_dns_server' => 'DNS recursivo',
             'sugestao' => 'Sugestão',
             'user' => 'Usuário',
             'anatel_exclusion' => 'Exclusão ANATEL',
@@ -388,6 +389,12 @@ class AuditLog extends Model
             'health.cert_unreadable' => 'Alerta: certificado TLS ilegível',
             'health.cert_expiring' => 'Alerta: certificado TLS perto de expirar',
             'health.site_down' => 'Alerta: site fora do ar',
+            'servidor.hostname.confirmed' => 'Alteração de hostname confirmada',
+            'servidor.hostname.completed' => 'Hostname do Debian atualizado',
+            'servidor.hostname.failed' => 'Alteração de hostname falhou',
+            'unbound.install.confirmed' => 'Instalação do Unbound confirmada',
+            'unbound.install.completed' => 'Instalação do Unbound concluída',
+            'unbound.install.failed' => 'Instalação do Unbound falhou',
             'unbound.release.security' => 'Novo release do Unbound com possível CVE no changelog',
 
             // Usuários

@@ -5,7 +5,7 @@ umask 077
 
 rpz_install_dir=${RPZ_INSTALL_DIR:-/opt/rpz-panel}
 rpz_repository=${RPZ_REPOSITORY_URL:-https://github.com/TrevizamNetwork001/dns-panel-rpz.git}
-rpz_ref=${RPZ_REF:-updates/rpz-2026-10-28}
+rpz_ref=${RPZ_REF:-master}
 rpz_source_dir=''
 rpz_local_only=0
 rpz_check_only=0
@@ -152,7 +152,7 @@ done
 dc() { env -u RPZ_PROJECT_NAME -u RPZ_RELEASE -u RPZ_UPSTREAM_PORT -u RPZ_PANEL_DOMAIN -u RPZ_FEED_DOMAIN -u RPZ_ACME_EMAIL docker compose --project-name "$rpz_project" --project-directory "$rpz_install_dir" --env-file "$rpz_env_file" -f "$rpz_install_dir/compose.install.yml" "$@"; }
 check_services() {
     local rpz_service rpz_container
-    for rpz_service in app web queue scheduler external-sync backup; do
+    for rpz_service in app web queue scheduler external-sync backup rpz-retention; do
         rpz_container=$(dc ps --status running --quiet "$rpz_service")
         [[ -n $rpz_container ]] || fail "Serviço $rpz_service não está em execução."
     done
@@ -202,6 +202,7 @@ dc up -d --wait --wait-timeout 180 app
 # Compose v2 also requires a healthcheck on every explicitly awaited service.
 # The loop/worker services intentionally use process liveness, so start them separately.
 dc up -d --no-deps queue scheduler external-sync backup
+dc up -d --no-deps rpz-retention
 dc up -d --no-deps web
 rpz_nginx_ready=0
 for ((rpz_attempt=1; rpz_attempt<=10; rpz_attempt++)); do

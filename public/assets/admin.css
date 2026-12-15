@@ -4,7 +4,7 @@
     .page-content.admin-refined .page-heading > div { min-width: 0; }
     .page-content.admin-refined .page-heading h1 { margin: 5px 0 7px; font-size: clamp(25px, 2.4vw, 32px); line-height: 1.2; letter-spacing: -.035em; overflow-wrap: anywhere; }
     .page-content.admin-refined .page-heading p { font-size: 12px; line-height: 1.7; color: var(--text-soft); }
-    .page-content.admin-refined .page-eyebrow { display: flex; align-items: center; gap: 7px; font-size: 10px; font-weight: 700; letter-spacing: .1em; }
+    .page-content.admin-refined .page-eyebrow { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; letter-spacing: .1em; }
     .page-content.admin-refined .page-actions { flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
     .page-content.admin-refined .button { min-height: 38px; padding: 9px 14px; gap: 7px; border-radius: 8px; font-size: 12px; line-height: 1.5; box-shadow: none; }
     .page-content.admin-refined .button-primary { border: 1px solid transparent; }
@@ -19,7 +19,7 @@
     .page-content.admin-refined .metric-card-primary { border-color: color-mix(in srgb, var(--cyan) 35%, var(--border)); }
     .page-content.admin-refined .metric-value { margin-top: 12px; font-size: clamp(24px, 2.5vw, 32px); line-height: 1.2; letter-spacing: -.035em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
     .page-content.admin-refined .metric-label { font-size: 12px; color: var(--text-soft); line-height: 1.5; }
-    .page-content.admin-refined .metric-footer { color: var(--text-muted); font-size: 11px; line-height: 1.6; }
+    .page-content.admin-refined .metric-footer { color: var(--text-muted); font-size: 12px; line-height: 1.6; }
     .page-content.admin-refined .metric-icon { width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0; }
     .page-content.admin-refined .form-control { min-width: 0; max-width: 100%; min-height: 40px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft); color: var(--text); font-size: 13px; line-height: 1.5; }
     .page-content.admin-refined select.form-control { height: 40px; padding: 7px 30px 7px 11px; text-overflow: ellipsis; }
@@ -29,18 +29,25 @@
     .page-content.admin-refined .field-group > label { font-size: 12px; line-height: 1.5; color: var(--text-soft); }
     .page-content.admin-refined .form-actions { padding-top: 18px; border-top: 1px solid var(--border-soft); gap: 8px; flex-wrap: wrap; }
     .page-content.admin-refined .form-panel { padding: 24px; }
-    .page-content.admin-refined .table-responsive { border-radius: inherit; }
+    .page-content.admin-refined .table-responsive { max-width: 100%; overflow-x: auto; border-radius: inherit; }
+    .page-content.admin-refined .dashboard-grid > .panel { min-width: 0; }
+    .page-content.admin-refined .admin-dashboard .dashboard-sources-table-wrap { overflow-x: auto; }
+    .page-content.admin-refined .admin-dashboard .dashboard-sources-table { min-width: 760px; }
+    .page-content.admin-refined .admin-dashboard .dashboard-sources-table td,
+    .page-content.admin-refined .dashboard-table-footer,
+    .page-content.admin-refined .endpoint-summary { font-size: 12px; }
+    .page-content.admin-refined .admin-dashboard .dashboard-sources-table .source-name-cell .table-primary-link { display: block; overflow: visible; }
     .page-content.admin-refined .data-table { font-size: 12px; }
-    .page-content.admin-refined .data-table th { color: var(--text-muted); background: var(--surface-soft); font-size: 10px; font-weight: 600; letter-spacing: .045em; line-height: 1.6; }
+    .page-content.admin-refined .data-table th { color: var(--text-muted); background: var(--surface-soft); font-size: 12px; font-weight: 600; letter-spacing: .045em; line-height: 1.6; }
     .page-content.admin-refined .data-table td { color: var(--text-soft); line-height: 1.65; border-color: var(--border-soft); overflow-wrap: anywhere; }
     .page-content.admin-refined .data-table tbody tr:hover { background: color-mix(in srgb, var(--cyan) 4%, var(--surface)); }
     .page-content.admin-refined .table-primary-link { color: var(--text); font-size: 12px; font-weight: 600; }
     .page-content.admin-refined .table-primary-link:hover { color: var(--cyan); }
-    .page-content.admin-refined .table-mono { font-size: 11px; font-variant-numeric: tabular-nums; }
-    .page-content.admin-refined .status-pill { align-items: center; gap: 5px; padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: 600; line-height: 1.5; }
+    .page-content.admin-refined .table-mono { font-size: 12px; font-variant-numeric: tabular-nums; }
+    .page-content.admin-refined .status-pill { align-items: center; gap: 5px; padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; line-height: 1.5; }
     .page-content.admin-refined .actions-menu-toggle { width: 34px; height: 34px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft); }
     .page-content.admin-refined .actions-menu-toggle:hover { border-color: var(--cyan); color: var(--cyan); }
-    .page-content.admin-refined .inline-link { font-size: 11px; font-weight: 500; }
+    .page-content.admin-refined .inline-link { font-size: 12px; font-weight: 500; }
     .page-content.admin-refined .empty-state { padding: 24px 16px; gap: 14px; }
     .page-content.admin-refined .empty-state strong { font-size: 14px; }
     .page-content.admin-refined .empty-state span { font-size: 12px; line-height: 1.7; }
@@ -50,10 +57,10 @@
     .page-content.admin-refined .activity-feed-item { padding: 16px 0; }
     .page-content.admin-refined .activity-feed-body strong { font-size: 13px; }
     .page-content.admin-refined .activity-feed-body span { font-size: 12px; line-height: 1.6; }
-    .page-content.admin-refined .activity-feed-time { font-size: 11px; }
+    .page-content.admin-refined .activity-feed-time { font-size: 12px; }
     .page-content.admin-refined .dashboard-grid > .panel + .panel { margin-top: 0; }
     .page-content.admin-refined .dashboard-grid-servers { grid-template-columns: minmax(0, 1fr); }
-    .page-content.admin-refined .admin-compact-actions .button { min-height: 34px; padding: 6px 9px; font-size: 11px; white-space: nowrap; }
+    .page-content.admin-refined .admin-compact-actions .button { min-height: 34px; padding: 6px 9px; font-size: 12px; white-space: nowrap; }
     .page-content.admin-refined .admin-compact-actions .admin-compact-edit { width: 34px; padding: 0; }
     .page-content.admin-refined .admin-compact-table th:first-child { width: 22%; }
     .page-content.admin-refined .admin-compact-table th:last-child { width: 19%; }
@@ -93,11 +100,11 @@
     }
     @media (max-width: 520px) {
         .app-content:has(.admin-refined) .app-topbar, .app-content:has(.admin-refined) .topbar-actions { gap: 8px; }
-        .page-content.admin-refined .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        .page-content.admin-refined .metrics-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
         .page-content.admin-refined .metric-card { min-height: 130px; padding: 14px; }
         .page-content.admin-refined .metric-card-title { flex-wrap: wrap; gap: 7px; }
         .page-content.admin-refined .metric-value { font-size: 25px; }
-        .page-content.admin-refined .metric-label, .page-content.admin-refined .metric-footer { font-size: 11px; }
+        .page-content.admin-refined .metric-label, .page-content.admin-refined .metric-footer { font-size: 12px; }
         .page-content.admin-refined .settings-tabs { max-width: 100%; }
         .page-content.admin-refined .panel-header .button { max-width: 100%; white-space: normal; text-align: center; }
         .page-content.admin-refined .activity-feed-item { flex-wrap: wrap; }

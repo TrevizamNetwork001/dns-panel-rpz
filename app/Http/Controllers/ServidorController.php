@@ -9,6 +9,7 @@ use App\Models\RpzZone;
 use App\Models\ServerAllowedIp;
 use App\Models\Servidor;
 use App\Services\RpzDirtyMarker;
+use App\Services\RpzListLinks;
 use App\Services\TelegramNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -182,26 +183,20 @@ class ServidorController extends Controller
         return redirect()->route('servidores.index')->with('status', 'Servidor removido.');
     }
 
-    public function attachLista(Servidor $servidor, Lista $lista, RpzDirtyMarker $rpzDirty): RedirectResponse
+    public function attachLista(Servidor $servidor, Lista $lista, RpzListLinks $links): RedirectResponse
     {
         $this->authorizeAccess($servidor);
 
-        if ($lista->empresa_id !== null && $lista->empresa_id !== $servidor->empresa_id) {
-            abort(403, 'Esta lista não está disponível para esta empresa.');
-        }
-
-        $servidor->listas()->syncWithoutDetaching([$lista->id]);
-        $rpzDirty->markForServer($servidor->id);
+        $links->update($servidor, $lista, true);
 
         return redirect(route('servidores.show', $servidor).'#endpoint-lists')->with('status', "Lista \"{$lista->nome}\" adicionada ao servidor.");
     }
 
-    public function detachLista(Servidor $servidor, Lista $lista, RpzDirtyMarker $rpzDirty): RedirectResponse
+    public function detachLista(Servidor $servidor, Lista $lista, RpzListLinks $links): RedirectResponse
     {
         $this->authorizeAccess($servidor);
 
-        $servidor->listas()->detach($lista->id);
-        $rpzDirty->markForServer($servidor->id);
+        $links->update($servidor, $lista, false);
 
         return redirect(route('servidores.show', $servidor).'#endpoint-lists')->with('status', "Lista \"{$lista->nome}\" removida do servidor.");
     }

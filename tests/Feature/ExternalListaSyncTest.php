@@ -45,6 +45,7 @@ class ExternalListaSyncTest extends TestCase
 
     public function test_legacy_feed_is_merged_into_main_anatel_without_removing_pdf_domains(): void
     {
+        config(['anatel.legacy_feed_url' => 'https://legacy.example.test/list.txt']);
         $anatel = Lista::factory()->anatel()->create();
         Dominio::factory()->for($anatel)->create(['dominio' => 'somente-pdf.example']);
         Dominio::factory()->for($anatel)->inativo()->create(['dominio' => 'reativar.example', 'inactive_reason' => null]);

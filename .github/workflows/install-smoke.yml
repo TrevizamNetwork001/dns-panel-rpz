@@ -13,6 +13,8 @@ on:
       - 'compose.install.yml'
       - 'docker/install/**'
       - 'scripts/install-panel.sh'
+      - 'scripts/rpz-retention.php'
+      - 'tests/rpz-retention.php'
       - 'app/Console/Commands/CreatePanelAdmin.php'
       - 'database/migrations/**'
       - 'tests/safety/*installation*'
@@ -29,6 +31,8 @@ on:
       - 'compose.install.yml'
       - 'docker/install/**'
       - 'scripts/install-panel.sh'
+      - 'scripts/rpz-retention.php'
+      - 'tests/rpz-retention.php'
       - 'app/Console/Commands/CreatePanelAdmin.php'
       - 'database/migrations/**'
       - 'tests/safety/*installation*'
@@ -66,6 +70,8 @@ jobs:
           set -euo pipefail
           sudo docker compose --project-name rpz-ci --env-file .env.install -f compose.install.yml \
             exec -T -e RPZ_INSTALLATION_SMOKE=1 app php < tests/safety/build_installation_fixture.php
+          sudo docker compose --project-name rpz-ci --env-file .env.install -f compose.install.yml exec -T app php artisan rpz:build --all
+          sudo docker compose --project-name rpz-ci --env-file .env.install -f compose.install.yml exec -T rpz-retention php scripts/rpz-retention.php --dry-run | grep -Eq '"verified":[1-9]'
           curl --fail --silent http://127.0.0.1:18089/rpz/lab-install.zone > /tmp/rpz-test.zone
           grep -q 'blocked.install.test' /tmp/rpz-test.zone
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:18089/rpz/negado-install.zone)" = 403

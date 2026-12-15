@@ -26,3 +26,7 @@ Schedule::command('anatel:avisar-publicacao --isolated')
     ->everyFiveMinutes()
     ->when(fn (): bool => config('anatel.publication_notices_enabled'))
     ->withoutOverlapping(10);
+
+Schedule::exec('/usr/bin/python3 '.escapeshellarg(base_path('scripts/update-botnet-rpz.py')).' --output '.escapeshellarg(storage_path('app/botnet-c2.zone')))->everyMinute()->when(fn () => intdiv(time(), 60) % 7 === 0)->withoutOverlapping(5);
+
+require __DIR__.'/botnet-catalog-console.php';

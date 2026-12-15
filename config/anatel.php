@@ -12,5 +12,5 @@ return [
     'smtp_port' => (int) env('ANATEL_SMTP_PORT', 465),
     'blocked_ratio' => (float) env('ANATEL_BLOCKED_RATIO', 0.10),
     'blocked_baseline' => (int) env('ANATEL_BLOCKED_BASELINE', 100),
-    'legacy_feed_url' => env('ANATEL_LEGACY_FEED_URL', 'https://trevizamnetwork.com.br/dns/lista_bloqueios.txt'),
+    'legacy_feed_url' => env('ANATEL_LEGACY_FEED_URL'),
 ];

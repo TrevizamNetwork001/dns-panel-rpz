@@ -35,6 +35,9 @@ jobs:
           php artisan key:generate
           echo "APP_URL=https://ci.dns-panel-rpz.test" >> .env
 
+      - name: Testa retenção e compactação de arquivos RPZ
+        run: php tests/rpz-retention.php
+
       - name: Roda a suite de testes
         run: php artisan test
 

@@ -7,10 +7,18 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 class Lista extends Model
 {
     use HasFactory;
+
+    public const BOTNET_C2 = 'botnet-c2';
+
+    public function isBotnetC2(): bool
+    {
+        return $this->fonte_externa === self::BOTNET_C2;
+    }
 
     protected $fillable = [
         'empresa_id',
@@ -76,6 +84,19 @@ class Lista extends Model
         return static::where('empresa_id', $this->empresa_id)
             ->where('nome', $this->nome.' (Manual)')
             ->first();
+    }
+
+    public function ultimaAtualizacaoFonte(): ?Carbon
+    {
+        if ($this->isAnatel()) {
+            return $this->anatelImports()
+                ->where('status', 'completed')
+                ->whereNotNull('finished_at')
+                ->latest('finished_at')
+                ->value('finished_at');
+        }
+
+        return $this->last_sync_at ?? $this->updated_at;
     }
 
     public function anatelImports(): HasMany

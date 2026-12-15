@@ -75,14 +75,15 @@ class RpzZoneVersioner
         int $ruleCount,
         int $excludedCount,
         \Closure $legacyBootstrapSerial,
+        bool $requireUnusedRevision = false,
     ): RpzZone {
         return $this->withRetry(function () use (
             $zoneKey, $scopeType, $empresaId, $servidorId, $zoneName,
-            $contentHash, $domainCount, $ruleCount, $excludedCount, $legacyBootstrapSerial,
+            $contentHash, $domainCount, $ruleCount, $excludedCount, $legacyBootstrapSerial, $requireUnusedRevision,
         ) {
             return DB::transaction(function () use (
                 $zoneKey, $scopeType, $empresaId, $servidorId, $zoneName,
-                $contentHash, $domainCount, $ruleCount, $excludedCount, $legacyBootstrapSerial,
+                $contentHash, $domainCount, $ruleCount, $excludedCount, $legacyBootstrapSerial, $requireUnusedRevision,
             ) {
                 $zone = RpzZone::where('zone_key', $zoneKey)->lockForUpdate()->first();
 
@@ -106,7 +107,9 @@ class RpzZoneVersioner
                     ]);
                 }
 
-                if ($zone->content_hash === $contentHash) {
+                // An interrupted build can leave an unpublished row occupying this revision.
+                if ($zone->content_hash === $contentHash
+                    && (! $requireUnusedRevision || ! $zone->versions()->where('revision', $zone->revision)->exists())) {
                     $zone->forceFill([
                         'domain_count' => $domainCount,
                         'rule_count' => $ruleCount,

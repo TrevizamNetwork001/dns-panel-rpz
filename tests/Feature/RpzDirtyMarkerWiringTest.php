@@ -166,6 +166,7 @@ class RpzDirtyMarkerWiringTest extends TestCase
 
     public function test_anatel_legacy_feed_sync_marks_dirty_when_it_writes_domains(): void
     {
+        config(['anatel.legacy_feed_url' => 'https://legacy.example.test/list.txt']);
         // Gap encontrado na auditoria pre-cutover (29/09/2026): esse syncer
         // roda sozinho a cada 6h via automation-loop e escrevia direto em
         // `dominios` via DB::table(), sem nenhum dirty marker.

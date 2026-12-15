@@ -2,6 +2,16 @@
 
 Histórico das mudanças por data, agrupadas por área. Consulte o histórico Git para os commits de cada alteração. Este arquivo começa em 17/09/2026; o que veio antes está no histórico do git.
 
+## 15/12/2026
+
+### Instalação independente e histórico RPZ
+
+- O [instalador](INSTALACAO-NOVA.md) usa a branch principal `master` por padrão. Projetos novos recebem imagens próprias, migrações do inventário DNS recursivo, OpenSSH, telas administrativas de Unbound e Zabbix, catálogo botnet.cl, ordenação das fontes por atualização e IP de origem na auditoria de importação Anatel. O feed Anatel legado fica desabilitado até o administrador informar a URL.
+- O agendador mantém as rotinas de importação por e-mail, avisos de publicação e atualização do catálogo. O gerador evita reutilizar uma revisão que já pertence a uma tentativa de publicação interrompida. Novas instalações usam a entrega estática com fallback dinâmico.
+- O serviço [rpz-retention](retencao-rpz.md) inicia automaticamente. Mantém atuais e dez publicações recentes por zona sem compactar. Compacta o histórico substituído após 24 horas, confere o SHA-256 e expira versões após 14 dias. A leitura do SQLite aguarda a inicialização do WAL pelos serviços do painel.
+- Os testes usam uma instância com volumes novos, reexecução do instalador, quatro zonas sintéticas, verificação do banco, respostas HTTP 200/403/404 e simulação de retenção. A suíte PHP passou com 542 testes e 2.689 asserções. Os testes de compactação cobrem arquivo truncado, repetição, versão atual, janela mínima e expiração.
+- Esta atualização não transfere o banco da VM anterior nem as credenciais de terceiros. O DNS público, os certificados ACME e as integrações externas dependem da configuração de cada instalação.
+
 ## 18/11/2026
 
 ### Landing e login do DNS Center

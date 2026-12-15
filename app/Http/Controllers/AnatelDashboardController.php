@@ -83,7 +83,7 @@ class AnatelDashboardController extends Controller
                 throw ValidationException::withMessages(['pdfs' => 'Um dos arquivos já foi processado.']);
             }
             AuditLog::record('anatel.import.started', 'Importação ANATEL enfileirada: '.$import->original_filename, $lista->empresa_id, 'anatel_import', $import->id);
-            ProcessAnatelImport::dispatch($import->id);
+            ProcessAnatelImport::dispatch($import->id, $request->ip());
             $ids[] = $import->id;
         }
 

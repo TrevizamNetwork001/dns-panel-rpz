@@ -13,7 +13,7 @@ class AdminSourcesPresentationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_admin_sources_are_alphabetical_without_sort_controls(): void
+    public function test_admin_sources_show_latest_updates_first_without_sort_controls(): void
     {
         $admin = User::factory()->admin()->create();
         $zulu = Lista::factory()->create(['nome' => 'Zulu', 'last_sync_at' => now()->subDays(3), 'updated_at' => now()]);
@@ -24,11 +24,12 @@ class AdminSourcesPresentationTest extends TestCase
             ->assertOk()
             ->assertDontSee('Ordenar por')
             ->assertDontSee('name="ordenacao"', false)
-            ->assertViewHas('listas', fn ($listas) => $listas->pluck('id')->all() === [$alpha->id, $beta->id, $zulu->id]);
+            ->assertViewHas('listas', fn ($listas) => $listas->pluck('id')->all() === [$beta->id, $alpha->id, $zulu->id, null]);
     }
 
-    public function test_admin_alphabetical_order_is_applied_before_pagination(): void
+    public function test_admin_alphabetical_tiebreaker_is_applied_before_pagination(): void
     {
+        $this->freezeTime();
         $admin = User::factory()->admin()->create();
         Lista::factory()->count(21)->sequence(fn ($sequence) => ['nome' => sprintf('Fonte %02d', 20 - $sequence->index)])->create();
 

@@ -63,7 +63,9 @@ class RpzZoneBuilder
     {
         $empresaId = DB::table('servidores')->where('id', $servidorId)->value('empresa_id');
 
-        return (new CompanyDomainQuery(DB::connection(), $empresaId === null ? null : (int) $empresaId))->from('dominios')
+        $includesBotnet = $this->botnetLinks()->where('servidores.id', $servidorId)->exists();
+
+        return (new CompanyDomainQuery(DB::connection(), $empresaId === null ? null : (int) $empresaId, $includesBotnet))->from('dominios')
             ->join('lista_servidor', 'lista_servidor.lista_id', '=', 'dominios.lista_id')
             ->join('listas', 'listas.id', '=', 'lista_servidor.lista_id')
             ->where('lista_servidor.servidor_id', $servidorId)
@@ -76,7 +78,10 @@ class RpzZoneBuilder
 
     public function companyQuery(int $empresaId): Builder
     {
-        return (new CompanyDomainQuery(DB::connection(), $empresaId))->from('dominios')
+        $includesBotnet = $this->botnetLinks()->where('servidores.empresa_id', $empresaId)
+            ->where('servidores.status', 'active')->exists();
+
+        return (new CompanyDomainQuery(DB::connection(), $empresaId, $includesBotnet))->from('dominios')
             ->join('lista_servidor', 'lista_servidor.lista_id', '=', 'dominios.lista_id')
             ->join('servidores', 'servidores.id', '=', 'lista_servidor.servidor_id')
             ->join('listas', 'listas.id', '=', 'lista_servidor.lista_id')
@@ -87,6 +92,17 @@ class RpzZoneBuilder
             ->selectRaw('LOWER(dominios.dominio) as dominio')
             ->distinct()
             ->orderBy('dominio');
+    }
+
+    private function botnetLinks(): Builder
+    {
+        return DB::table('lista_servidor')
+            ->join('servidores', 'servidores.id', '=', 'lista_servidor.servidor_id')
+            ->join('listas', 'listas.id', '=', 'lista_servidor.lista_id')
+            ->where('listas.fonte_externa', Lista::BOTNET_C2)
+            ->where('listas.status', 'active')
+            ->where('servidores.tipo_dns', 'unbound')
+            ->whereColumn('listas.empresa_id', 'servidores.empresa_id');
     }
 
     /** @return array{total:int,active:int,inactive:int,excluded:int,duplicates:int,entries:int,invalid:int} */
@@ -184,6 +200,9 @@ class RpzZoneBuilder
     public function buildCanonical(Builder $query, string $zoneHost, string $target, int $refresh = 3600): array
     {
         $policy = new RpzExceptionPolicy($query instanceof CompanyDomainQuery ? $query->empresaId : null, $zoneHost);
+        $botnetRules = $query instanceof CompanyDomainQuery && $query->includesBotnetC2
+            ? BotnetRpzPublication::rules()
+            : [];
         $compiler = new RpzPolicyCompiler;
         // 2MB em RAM antes de comecar a gravar em arquivo temporario real
         // (caminho gerenciado pelo proprio PHP, nao previsivel/controlavel
@@ -274,7 +293,12 @@ class RpzZoneBuilder
             }
         }
 
-        $extraRules = (function () use ($compiler, $policy, $zoneHost, $target): \Generator {
+        $extraRules = (function () use ($compiler, $policy, $zoneHost, $target, $botnetRules): \Generator {
+            foreach ($botnetRules as $owner) {
+                if ($this->ownerFitsZone($owner, $zoneHost)) {
+                    yield [$owner, '.'];
+                }
+            }
             foreach ($compiler->guards($policy->domains(), $zoneHost) as $owner) { yield [$owner, $target]; }
             foreach ($policy->rules() as $owner => $ruleTarget) { yield [$owner, $ruleTarget]; }
         })();

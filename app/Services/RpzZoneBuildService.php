@@ -199,6 +199,7 @@ class RpzZoneBuildService
             $canonical['rule_count'],
             $canonical['excluded_count'],
             fn () => (int) $this->builder->computeSerial($query) % (RpzZoneVersioner::SERIAL_MAX + 1),
+            requireUnusedRevision: true,
         );
 
         $candidato = RpzZoneVersion::create([

@@ -15,12 +15,35 @@ A simulação selecionou 1.656 arquivos. A execução das 10h21 UTC removeu os m
 
 Os 16 identificadores atuais permaneceram iguais. Os hashes SHA-256 de 15 arquivos atuais conferiram antes e depois. A zona 8 já estava sem o arquivo da versão 8 e o servidor 14 associado não constava no cadastro. A rotina ignorou a zona inteira. Confirmar o destino desse cadastro antes de qualquer reconciliação. O painel e o Nginx permaneceram saudáveis, sem reinicialização. O limite do alerta continua em 85%.
 
+## Compactação automática e restauração
+
+O serviço roda em `compose.install.yml`, `compose.yml` e `compose.staging.yml`. Em uma instalação nova use [o fluxo do instalador](INSTALACAO-NOVA.md). Os comandos de staging abaixo correspondem à VM recuperada.
+
+A rotina mantém sem compactação a versão atual, as dez últimas publicações por zona e as versões com até 24 horas. Para cada versão substituída restante dentro da janela de 14 dias, grava um temporário gzip nível 1 na mesma pasta. Lê o resultado até o fim, verifica o tamanho descompactado e o SHA-256 registrado no SQLite. Só após validar e renomear o arquivo para `ID.zone.gz` remove o original. Mantém a data de modificação original. O banco permanece somente para leitura. Os caminhos registrados continuam terminando em `.zone`.
+
+Uma trava por diretório impede duas execuções simultâneas. Em caso de interrupção a rotina refaz o temporário ou verifica a cópia já publicada. Se houver erro, confira o campo `errors` e o identificador da versão nos logs. O processo tenta novamente após uma hora. Para acompanhar o progresso, observe `compressed`, `saved` (bytes economizados) e `removed` (arquivos expirados). Há uma atualização a cada 100 compactações e outra ao fim da execução.
+
+Para recuperar uma cópia histórica sem substituir a zona publicada, execute o procedimento no host da **instalação nova** com IDs numéricos. O arquivo fica em um diretório temporário privado. Não altere o ponteiro atual no banco.
+
+```bash
+set -euo pipefail
+cd /opt/rpz-panel
+zona=1
+versao=123
+destino=$(mktemp -d)
+docker compose --env-file .env.install -f compose.install.yml exec -T rpz-retention \
+  gzip -dc "/var/www/html/storage/app/private/rpz/$zona/versions/$versao.zone.gz" > "$destino/$versao.zone"
+esperado=$(docker compose --env-file .env.install -f compose.install.yml exec -T rpz-retention \
+  sqlite3 -readonly /data/database.sqlite "SELECT file_hash FROM rpz_zone_versions WHERE id=$versao AND rpz_zone_id=$zona")
+printf '%s  %s\n' "$esperado" "$destino/$versao.zone" | sha256sum -c -
+```
+
 ## Política
 
 O serviço rpz-retention do compose.staging.yml executa na inicialização e a cada 24 horas após uma execução bem-sucedida. Em caso de erro no processo PHP, tenta novamente em uma hora. Uma zona ignorada aparece em skipped_zones e não impede o processamento das demais.
 
 - Preserva a versão atual e as dez publicações mais recentes por zona, ordenadas por data de publicação e ID. Tentativas com falha não contam.
-- Exige mais de 14 dias tanto na publicação (horário de São Paulo) quanto na modificação do arquivo. Só remove versões superseded sem referência atual.
+- Exige mais de 14 dias tanto na publicação (horário de São Paulo) quanto na modificação do arquivo. Só expira versões superseded sem referência atual.
 - Verifica o caminho canônico e o hash da versão atual antes de processar a zona. Exige caminho exato e tamanho registrado para cada arquivo antigo. Ignora links simbólicos.
 - Mantém os registros históricos no SQLite, inclusive os caminhos de arquivos expirados. Não monta o volume de backups e usa o banco somente para leitura. O contêiner roda como www-data sem rede.
 - Pressupõe o fluxo de publicação imutável do painel. Se for implementada a promoção direta de versões antigas, revisar a concorrência com a retenção antes da implantação.
@@ -87,4 +110,4 @@ Quando houver cache antigo dispensável, executar `docker buildx prune --filter 
 
 ### Segunda passagem no cache Docker
 
-Após remover as imagens de teste, outra passagem do BuildKit com filtro de 24 horas recuperou 4,438 GB (4,13 GiB medidos no disco). O painel passou de 57,4% para 53,2%, com 45,93 GiB livres. O ganho acumulado desde o alerta chegou a 31,19 GiB. Nenhum arquivo RPZ adicional foi excluído. Uma amostra de seis arquivos compactada em memória com gzip nível 1 reduziu o tamanho em 79,1%. A compactação do histórico não foi ativada.
+Após remover as imagens de teste, outra passagem do BuildKit com filtro de 24 horas recuperou 4,438 GB (4,13 GiB medidos no disco). O painel passou de 57,4% para 53,2%, com 45,93 GiB livres. O ganho acumulado desde o alerta chegou a 31,19 GiB. Nenhum arquivo RPZ adicional foi excluído. Uma amostra de seis arquivos compactada em memória com gzip nível 1 reduziu o tamanho em 79,1%. A compactação só foi ativada em uma etapa posterior.

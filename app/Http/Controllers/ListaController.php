@@ -6,10 +6,12 @@ use App\Models\AuditLog;
 use App\Models\Empresa;
 use App\Models\Lista;
 use App\Models\Servidor;
+use App\Services\BotnetRpzPublication;
 use App\Services\ExternalListaSyncer;
 use App\Services\RpzDirtyMarker;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +25,10 @@ class ListaController extends Controller
     public function index(): View
     {
         $user = Auth::user();
+
+        if ($user->isAdmin()) {
+            return $this->adminSources();
+        }
 
         $query = Lista::with('empresa')
             ->withCount(['dominios as dominios_ativos_count' => fn ($q) => $q->where('ativo', true)]);
@@ -38,11 +44,34 @@ class ListaController extends Controller
         $listasAtivas = (clone $query)->where('status', 'active')->count();
         $listas = $query->paginate(20);
 
-        if ($user->isCliente()) {
-            return view('listas.cliente', compact('listas', 'listasAtivas'));
+        return view('listas.cliente', compact('listas', 'listasAtivas'));
+    }
+
+    private function adminSources(): View
+    {
+        $fontes = Lista::query()->orderBy('nome')->orderByDesc('id')->get();
+        $listasAtivas = $fontes->where('status', 'active')->count();
+        $botnet = BotnetRpzPublication::status();
+
+        if (! $fontes->contains(fn (Lista $lista) => $lista->isBotnetC2())) {
+            $fontes->push(new Lista(['fonte_externa' => Lista::BOTNET_C2]));
+            $listasAtivas += (int) ($botnet['publishedAt'] !== null);
         }
 
-        return view('listas.index', compact('listas', 'listasAtivas'));
+        $datas = $fontes->mapWithKeys(fn (Lista $lista) => [
+            $lista->getKey() => $lista->isBotnetC2() ? $botnet['publishedAt'] : $lista->ultimaAtualizacaoFonte(),
+        ]);
+
+        $fontes = $fontes->sortByDesc(fn (Lista $lista) => $datas[$lista->getKey()]?->getTimestamp() ?? PHP_INT_MIN);
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $items = $fontes->forPage($page, 20)->values();
+        $items->filter(fn (Lista $lista) => $lista->exists)->load('empresa')
+            ->loadCount(['dominios as dominios_ativos_count' => fn ($q) => $q->where('ativo', true)]);
+        $listas = new LengthAwarePaginator($items, $fontes->count(), 20, $page, [
+            'path' => LengthAwarePaginator::resolveCurrentPath(),
+        ]);
+
+        return view('listas.index', compact('listas', 'listasAtivas', 'datas', 'botnet'));
     }
 
     public function create(): View
@@ -108,6 +137,8 @@ class ListaController extends Controller
 
     public function edit(Lista $lista): View
     {
+        abort_if($lista->isBotnetC2(), 404);
+
         $empresas = Empresa::orderBy('nome')->get();
         $lista->load('servidores');
 
@@ -120,6 +151,8 @@ class ListaController extends Controller
 
     public function update(Request $request, Lista $lista): RedirectResponse
     {
+        abort_if($lista->isBotnetC2(), 404);
+
         $data = $this->validated($request);
         $servidorIds = $request->input('servidor_ids', []);
         $servidorIdsAntes = $lista->servidores()->pluck('servidores.id')->all();
@@ -157,6 +190,8 @@ class ListaController extends Controller
 
     public function toggleSync(Lista $lista): RedirectResponse
     {
+        abort_if($lista->isBotnetC2(), 404);
+
         if (! $lista->isExterna()) {
             abort(404);
         }
@@ -215,6 +250,8 @@ class ListaController extends Controller
 
     public function syncNow(Lista $lista, ExternalListaSyncer $syncer): RedirectResponse
     {
+        abort_if($lista->isBotnetC2(), 404);
+
         if (! $lista->isExterna()) {
             abort(404);
         }

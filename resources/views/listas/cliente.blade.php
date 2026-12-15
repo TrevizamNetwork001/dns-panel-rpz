@@ -26,8 +26,13 @@
                                 <strong>{{ $lista->nome }}</strong>
                                 @if($lista->descricao)<span>{{ $lista->descricao }}</span>@endif
                             </span>
-                            <span class="client-list-type"><span class="status-pill {{ $lista->empresa_id ? 'is-active' : 'is-muted' }}">{{ $lista->empresa_id ? 'Própria' : 'Catálogo' }}</span></span>
-                            <span class="client-list-count"><strong>{{ number_format($lista->dominios_ativos_count, 0, ',', '.') }}</strong><span>{{ $lista->dominios_ativos_count == 1 ? 'domínio ativo' : 'domínios ativos' }}</span></span>
+                            <span class="client-list-type"><span class="status-pill {{ $lista->empresa_id ? 'is-active' : 'is-muted' }}">{{ $lista->isBotnetC2() ? 'Externa' : ($lista->empresa_id ? 'Própria' : 'Catálogo') }}</span></span>
+                            @if ($lista->isBotnetC2())
+                                @php($ipCount = \App\Services\BotnetRpzPublication::status()['ipCount'])
+                                <span class="client-list-count"><strong>{{ $ipCount === null ? '—' : number_format($ipCount, 0, ',', '.') }}</strong><span>IPs na fonte</span></span>
+                            @else
+                                <span class="client-list-count"><strong>{{ number_format($lista->dominios_ativos_count, 0, ',', '.') }}</strong><span>{{ $lista->dominios_ativos_count == 1 ? 'domínio ativo' : 'domínios ativos' }}</span></span>
+                            @endif
                         </div>
                     </li>
                 @empty
