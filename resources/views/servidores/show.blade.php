@@ -137,9 +137,9 @@
                             @foreach ($servidor->listas as $lista)
                                 @php
                                     $tipoFonte = match (true) {
-                                        auth()->user()->isAdmin() && $lista->isAnatel() => ['anatel', 'Importação ANATEL'],
+                                        auth()->user()->isAdmin() && $lista->isAnatel() => ['anatel', 'Própria · Importação ANATEL'],
                                         auth()->user()->isAdmin() && $lista->isExterna() => ['externa', 'Externa'],
-                                        $lista->empresa_id !== null => ['propria', 'Própria'],
+                                        auth()->user()->isAdmin() || $lista->empresa_id !== null => ['propria', 'Própria'],
                                         default => ['catalogo', 'Catálogo'],
                                     };
                                 @endphp

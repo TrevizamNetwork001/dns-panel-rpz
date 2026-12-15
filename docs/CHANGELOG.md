@@ -5,6 +5,8 @@ Histórico das mudanças por data, agrupadas por área. Consulte o histórico Gi
 ## 15/12/2026
 
 ### Desempenho do Admin
+
+- [Classificação de fontes próprias e externas](desempenho-admin.md#fontes-mantidas-pela-equipe) no Admin.
 - [Histórico dos endpoints e Botnet C2](desempenho-admin.md#ações--ver-detalhes-e-identificação-da-botnet-c2) com consultas otimizadas e ajuste de texto em Fontes.
 
 - [Medições e correções em Fontes e Dashboard](desempenho-admin.md) e [avaliação de 71 skills](skills-rpz.md).

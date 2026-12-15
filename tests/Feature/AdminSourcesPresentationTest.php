@@ -52,6 +52,16 @@ class AdminSourcesPresentationTest extends TestCase
                 && $listas->last()->nome === 'Fonte 19');
     }
 
+    public function test_global_manual_and_anatel_sources_are_maintained_in_house(): void
+    {
+        Lista::factory()->anatel()->create(['empresa_id' => null]);
+        Lista::factory()->create(['origem' => 'manual', 'empresa_id' => null]);
+        $response = $this->actingAs(User::factory()->admin()->create())
+            ->get(route('listas.index'))->assertOk();
+        $this->assertSame(2, substr_count($response->getContent(), '>Própria</span>'));
+        $this->assertSame(2, substr_count($response->getContent(), '>Todas as empresas</td>'));
+    }
+
     public function test_admin_listing_formats_counts_types_dates_and_real_actions(): void
     {
         $admin = User::factory()->admin()->create();

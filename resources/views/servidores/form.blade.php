@@ -140,8 +140,8 @@
                     @foreach ($listasDisponiveis as $lista)
                         @php
                             $tipoFonte = $lista->isAnatel()
-                                ? 'Catálogo / Importação ANATEL'
-                                : ($lista->isExterna() ? 'Externa' : ($lista->empresa_id ? 'Própria' : 'Catálogo'));
+                                ? 'Própria · Importação ANATEL'
+                                : ($lista->isExterna() ? 'Externa' : 'Própria');
                             $tipoListaCliente = $lista->empresa_id ? 'Própria' : 'Catálogo';
                         @endphp
                         <label class="checkbox-label" data-fonte-nome="{{ mb_strtolower($lista->nome.' '.$lista->descricao) }}">

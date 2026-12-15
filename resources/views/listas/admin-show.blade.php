@@ -4,7 +4,7 @@
     @include('listas.partials.admin-detail-styles')
     @php
         $ultimaAtualizacao = $lista->ultimaAtualizacaoFonte();
-        $origem = $lista->isAnatel() ? 'ANATEL / PDF' : ($lista->isExterna() ? 'Feed externo' : 'Manual');
+        $origem = $lista->isAnatel() ? 'Própria · ANATEL / PDF' : ($lista->isExterna() ? 'Feed externo' : 'Própria · Manual');
     @endphp
     <div class="source-detail">
         <nav class="source-breadcrumb" aria-label="Navegação"><a href="{{ route('listas.index') }}">Fontes</a><x-ui-icon name="chevron" size="13" /><span>{{ $lista->nome }}</span></nav>
@@ -17,7 +17,7 @@
                 <div class="panel-header"><h2 id="source-summary-title">Resumo operacional</h2><span class="status-pill {{ $lista->status === 'active' ? 'is-active' : 'is-inactive' }}">{{ $lista->status === 'active' ? 'Ativa' : 'Inativa' }}</span></div>
                 <dl class="details-list">
                     <div><dt>Origem</dt><dd>{{ $origem }}</dd></div>
-                    <div><dt>Empresa</dt><dd>{{ $lista->empresa?->nome ?? 'Catálogo — todas as empresas' }}</dd></div>
+                    <div><dt>Empresa</dt><dd>{{ $lista->empresa?->nome ?? 'Todas as empresas' }}</dd></div>
                     <div><dt>Domínios ativos</dt><dd class="source-number">{{ number_format($lista->dominios_ativos_count, 0, ',', '.') }}</dd></div>
                     <div><dt>Domínios inativos</dt><dd>{{ number_format($lista->dominios_count - $lista->dominios_ativos_count, 0, ',', '.') }}</dd></div>
                     @unless($lista->isExterna())<div><dt>{{ $lista->isAnatel() ? "Última publicação por PDF" : "Última atualização" }}</dt><dd><time datetime="{{ $ultimaAtualizacao?->toIso8601String() }}" title="{{ $ultimaAtualizacao?->format('d/m/Y H:i:s') }}">{{ \App\Http\Controllers\DashboardController::relativoPt($ultimaAtualizacao) }}</time></dd></div>@endunless

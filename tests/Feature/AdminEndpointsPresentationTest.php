@@ -86,8 +86,8 @@ class AdminEndpointsPresentationTest extends TestCase
             ->assertDontSee($servidor->token)
             ->assertSee('Selecionar todas')
             ->assertSee('Limpar seleção')
-            ->assertSee('Catálogo / Importação ANATEL')
-            ->assertSeeInOrder(['ANATEL', 'Catálogo / Importação ANATEL', 'Anatel', 'Externa'])
+            ->assertSee('Própria · Importação ANATEL')
+            ->assertSeeInOrder(['ANATEL', 'Própria · Importação ANATEL', 'Anatel', 'Externa'])
             ->assertDontSee('Estável')
             ->assertSee('marcadas === 1 ? \'selecionada\' : \'selecionadas\'', false);
 

@@ -79,3 +79,19 @@ Os testes direcionados passaram em SQLite isolado, com 152 testes e 1.240 asser�
 ### Botnet C2 em Fontes
 
 No Admin, a coluna Empresa · Escopo da fonte botnet.cl mostra **Catálogo · RPZ por IP**. O nome da empresa vinha do cadastro da fonte. O rótulo identifica o tipo de distribuição e não indica liberação para todas as empresas. Os vínculos e as regras de entrega continuam os mesmos.
+
+### Fontes mantidas pela equipe
+
+A coluna Tipo indica como a fonte é mantida. A coluna Empresa · Escopo informa a disponibilidade. Estar disponível para todas as empresas não vincula a fonte automaticamente aos servidores.
+
+| Fonte | Tipo no Admin | Escopo exibido |
+|---|---|---|
+| Importação ANATEL mantida pela equipe | Própria | Todas as empresas, quando global |
+| Lista manual mantida pela equipe | Própria | Todas as empresas, quando global |
+| Lista manual de uma empresa | Própria | Nome da empresa |
+| Feed externo comum | Externa | Todas as empresas ou nome da empresa, conforme o cadastro |
+| botnet.cl — C2 | Externa | Catálogo · RPZ por IP |
+
+A classificação usa a origem cadastrada. Uma fonte externa com ANATEL no nome continua externa. A quantidade de domínios pode mudar sem afetar a classificação. O formulário e os detalhes dos endpoints administrativos seguem a mesma distinção. Os rótulos do cliente, os vínculos, as importações e a distribuição permaneceram iguais.
+
+A validação em uma cópia temporária identificou duas fontes próprias e seis externas. A bateria ampliada passou com 205 testes e 1.554 asserções, incluindo testes de isolamento por empresa e apresentação do cliente.

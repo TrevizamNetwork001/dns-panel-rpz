@@ -54,12 +54,8 @@
                                 @continue
                             @endif
                             @php
-                                $tipo = $lista->isExterna() && auth()->user()->isAdmin() ? 'Externa' : ($lista->empresa_id ? 'Própria' : 'Catálogo');
-                                $tipoClasse = match ($tipo) {
-                                    'Externa' => 'is-info',
-                                    'Própria' => 'is-active',
-                                    default => 'is-muted',
-                                };
+                                $tipo = $lista->isExterna() ? 'Externa' : 'Própria';
+                                $tipoClasse = $lista->isExterna() ? 'is-info' : 'is-active';
                                 $ultimaAtualizacao = $datas[$lista->getKey()];
                             @endphp
                             <tr>
@@ -69,7 +65,7 @@
                                 </td>
                                 <td data-label="Tipo"><span class="status-pill {{ $tipoClasse }}">{{ $tipo }}</span></td>
                                 @if (auth()->user()->isAdmin())
-                                <td data-label="Empresa · Escopo">{{ $lista->empresa?->nome ?? 'Catálogo (todas)' }}</td>
+                                <td data-label="Empresa · Escopo">{{ $lista->empresa?->nome ?? 'Todas as empresas' }}</td>
                                 @endif
                                 <td data-label="Entradas ativas" class="table-mono">{{ number_format($lista->dominios_ativos_count, 0, ',', '.') }}</td>
                                 @if (auth()->user()->isAdmin())
