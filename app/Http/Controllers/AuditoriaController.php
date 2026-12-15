@@ -3,7 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\Empresa;
+use App\Models\RpzZone;
+use App\Models\ServerSyncLog;
 use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
@@ -24,7 +28,7 @@ class AuditoriaController extends Controller
         $dataFim = (string) $request->input('data_fim', '');
         $ocultarRotina = $request->input('ocultar_rotina', '1') !== '0';
         $viewMode = $request->input('visao', 'resumo');
-        if (! in_array($viewMode, ['resumo', 'publicacoes', 'consultas'], true)) {
+        if (! in_array($viewMode, ['resumo', 'publicacoes', 'consultas', 'seguranca'], true)) {
             $viewMode = 'resumo';
         }
         $page = max(1, (int) $request->input('page', 1));
@@ -76,11 +80,19 @@ class AuditoriaController extends Controller
                     ->orWhere('description', 'not like', '%(server:%');
             });
         }
-        if ($viewMode === 'publicacoes') {
+        $fail2ban = ['security.ip_banned', 'security.ip_unbanned'];
+        if ($viewMode === 'seguranca') {
+            $builder->whereIn('action', $fail2ban);
+        } elseif ($viewMode === 'publicacoes') {
             $builder->where('action', 'rpz.version_published');
         } elseif ($viewMode === 'consultas') {
             $builder->where('action', 'rpz.endpoint.downloaded');
         } elseif ($ocultarRotina) {
+            $builder->where(fn ($q) => $q->where('action', '!=', 'lista.externa.sync')->orWhereNull('description')
+                    ->orWhere('description', 'not like', 'Lista externa "%" sincronizada: % ativos no feed, 0 novos, 0 desativados'))
+                ->where(fn ($q) => $q->where('action', '!=', 'rpz.build_failed')->orWhereNull('description')
+                    ->orWhere(fn ($q) => $q->where('description', 'not like', 'Candidato descartado por ficar obsoleto durante o build (%')
+                        ->where('description', 'not like', 'Candidato obsoleto no momento da publicacao (%')));
             $builder->whereNotIn('action', [
                 'health.ok', 'rpz.endpoint.downloaded', 'backup.r2_uploaded',
                 'rpz.build_started', 'rpz.build_validated', 'rpz.build_unchanged',
@@ -100,19 +112,25 @@ class AuditoriaController extends Controller
 
         $totalFiltered = $logs->count();
         // Uma linha por cliente no resumo, antes de paginar. Falhas e ações humanas continuam individuais.
-        $publicationGroups = $securityDays = collect();
-        if ($viewMode === 'resumo' && $ocultarRotina) {
+        $overview = $viewMode === 'resumo' && $ocultarRotina && $query === '' && $categoryFilter === 'all'
+            && $userFilter === 'all' && $bucketFilter === 'all' && $dataInicio === '' && $dataFim === ''
+            ? $this->clientOverview() : collect();
+        $publicationGroups = $securityDays = $activityGroups = collect();
+        if (in_array($viewMode, ['resumo', 'seguranca'], true) && $ocultarRotina) {
             $securityDays = $logs->toBase()
                 ->filter(fn ($log) => in_array($log->action, ['security.ip_banned', 'security.ip_unbanned'], true)
                     && $log->adminSummary(null, null) !== null)
                 ->groupBy(fn ($log) => $log->created_at->toDateString())
                 ->filter(fn ($day) => $day->count() > 1)
                 ->keyBy(fn ($day) => $day->first()->id);
+        }
+        if ($viewMode === 'resumo' && $ocultarRotina) {
+            $activityGroups = $this->activityGroups($logs);
             $publicationGroups = $logs->toBase()->filter(fn ($log) => $log->action === 'rpz.version_published'
                 && $log->empresa_id !== null && $log->user_id === null)
                 ->groupBy('empresa_id')->keyBy(fn ($group) => $group->first()->id);
         }
-        $hiddenIds = $publicationGroups->concat($securityDays)->flatMap(fn ($group) => $group->skip(1)->pluck('id'))->flip();
+        $hiddenIds = $publicationGroups->concat($securityDays)->concat($activityGroups)->flatMap(fn ($group) => $group->skip(1)->pluck('id'))->flip();
         $rows = $logs->reject(fn ($log) => $hiddenIds->has($log->id))->values();
         $visibleLogs = new LengthAwarePaginator(
             $rows->forPage($page, self::PER_PAGE)->values(),
@@ -135,6 +153,8 @@ class AuditoriaController extends Controller
 
         $visible = $visibleLogs->getCollection();
         $groups = $publicationGroups->only($visible->pluck('id')->all());
+        // A linha do tempo usa a data da publicação. O estado atual já está no quadro de clientes.
+        $groups = $groups->reject(fn ($group) => $overview->get($group->first()->empresa_id)['published'] ?? false);
         $included = $visible->toBase()->concat($groups->flatten(1))->unique('id');
         $rpzContext = $this->rpzContext($included);
         $summaries = [];
@@ -160,7 +180,7 @@ class AuditoriaController extends Controller
         }
         // Uma consulta empresarial anterior pode ficar fora da janela de publicações.
         // Não ampliar o período quando o administrador filtrou por data ou evento.
-        if ($dataInicio === '' && $dataFim === '' && $query === '' && $userFilter === 'all' && $bucketFilter === 'all') {
+        if ($summaries && $dataInicio === '' && $dataFim === '' && $query === '' && $userFilter === 'all' && $bucketFilter === 'all') {
             $missing = [];
             foreach ($summaries as $id => $summary) {
                 if (! $summary['last']) {
@@ -168,11 +188,7 @@ class AuditoriaController extends Controller
                 }
             }
             if ($missing) {
-                $latest = \App\Models\ServerSyncLog::query()
-                    ->whereIn('zone_key', array_keys($missing))->whereNotNull('revision')
-                    ->whereNotIn('ip_address', ['', '::1', '127.0.0.1'])
-                    ->selectRaw('zone_key, revision, created_at, ip_address, ROW_NUMBER() OVER (PARTITION BY zone_key ORDER BY created_at DESC, id DESC) AS position_in_zone');
-                $records = \App\Models\ServerSyncLog::fromSub($latest, 'recent_syncs')->where('position_in_zone', 1)->get();
+                $records = $this->latestRequests(array_keys($missing));
                 foreach ($records as $record) {
                     $id = $missing[$record->zone_key];
                     $primary = $summaries[$id]['primary'];
@@ -186,8 +202,82 @@ class AuditoriaController extends Controller
 
         return view('auditoria.index', compact(
             'visibleLogs', 'totalFiltered', 'recentCount', 'authFailureCount', 'destructiveCount',
-            'query', 'bucketFilter', 'categoryFilter', 'userFilter', 'dataInicio', 'dataFim', 'ocultarRotina', 'users', 'targetNames', 'viewMode', 'rpzContext', 'summaries', 'securityDays'
+            'query', 'bucketFilter', 'categoryFilter', 'userFilter', 'dataInicio', 'dataFim', 'ocultarRotina', 'users', 'targetNames', 'viewMode', 'rpzContext', 'summaries', 'securityDays', 'activityGroups', 'overview'
         ));
+    }
+
+    /** Estado atual independente da janela de auditoria e da página do histórico. */
+    private function clientOverview(): Collection
+    {
+        $clients = Empresa::query()->select('id', 'nome')->where('status', 'active')->orderBy('nome')->get();
+        if ($clients->isEmpty()) {
+            return collect();
+        }
+
+        $keys = $clients->map(fn ($client) => 'company:'.$client->id)->all();
+        $zones = RpzZone::with('currentVersion:id,rpz_zone_id,revision,published_at,status')
+            ->whereIn('zone_key', $keys)->get()->keyBy('zone_key');
+        $requests = $this->latestRequests($keys);
+        $cutoff = now()->startOfSecond()->subHours(24);
+
+        return $clients->toBase()->mapWithKeys(function ($client) use ($zones, $requests, $cutoff) {
+            $key = 'company:'.$client->id;
+            $zone = $zones->get($key);
+            $version = $zone?->currentVersion;
+            $published = $version && $version->rpz_zone_id == $zone->id && $version->status === 'published'
+                ? $version->revision : ($zone?->revision ?: null);
+            $at = $version?->published_at ?? $zone?->generated_at;
+            $last = $requests->get($key);
+            [$state, $status, $priority] = match (true) {
+                ! $published => ['inactive', 'Sem publicação', 3],
+                ($last?->created_at ?? $at)?->lt($cutoff) => ['late', 'Sem consulta há mais de 24 h', 0],
+                ! $last => ['waiting', 'Sem consulta registrada', 1],
+                (int) $last->revision === (int) $published && (! $at || $last->created_at->gte($at)) => ['current', 'Versão atual consultada', 2],
+                default => ['waiting', 'Aguardando atualização', 1],
+            };
+
+            return [$client->id => compact('client', 'published', 'at', 'last', 'state', 'status', 'priority')];
+        })->sortBy('priority');
+    }
+
+    private function latestRequests(array $keys): Collection
+    {
+        $latest = ServerSyncLog::query()->whereIn('zone_key', $keys)->whereNotNull('revision')
+            ->whereNotIn('ip_address', ['', '::1', '127.0.0.1'])
+            ->selectRaw('zone_key, revision, created_at, ip_address, ROW_NUMBER() OVER (PARTITION BY zone_key ORDER BY created_at DESC, id DESC) AS position_in_zone');
+
+        return ServerSyncLog::fromSub($latest, 'recent_syncs')->where('position_in_zone', 1)->get()->keyBy('zone_key');
+    }
+
+    /** Os registros antigos não têm ID de execução. Agrupar fontes distintas em até cinco minutos. */
+    private function activityGroups(Collection $logs): Collection
+    {
+        $sets = [];
+        $cycle = null;
+        $seen = [];
+        foreach ($logs as $log) {
+            $day = $log->created_at->toDateString();
+            if ($log->action === 'lista.externa.sync' && preg_match('/^Lista externa "(.+)" sincronizada:/u', (string) $log->description, $match)) {
+                if (! $cycle || $cycle->created_at->diffInSeconds($log->created_at, true) > 300
+                    || isset($seen[$match[1]]) || $cycle->empresa_id !== $log->empresa_id) {
+                    $cycle = $log;
+                    $seen = [];
+                }
+                $seen[$match[1]] = true;
+                $key = 'sync:'.$cycle->id;
+            } elseif ($log->action === 'rpz.notify.unconfirmed' && $log->target_type === 'servidor' && $log->target_id
+                && preg_match('/ para (\\S+): unconfirmed /', (string) $log->description, $match)) {
+                $key = implode(':', ['notify', $day, $log->empresa_id, $log->target_id, $match[1]]);
+            } elseif ($log->action === 'health.disk_low') {
+                $key = 'disk:'.$day;
+            } else {
+                continue;
+            }
+            $sets[$key][] = $log;
+        }
+
+        return collect($sets)->filter(fn ($set) => count($set) > 1)
+            ->mapWithKeys(fn ($set) => [$set[0]->id => collect($set)]);
     }
 
     /** Correlaciona somente a zona e a revisão publicadas, nunca o último IP da empresa. */

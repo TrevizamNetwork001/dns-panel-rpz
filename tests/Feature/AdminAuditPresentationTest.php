@@ -12,6 +12,55 @@ use Tests\TestCase;
 class AdminAuditPresentationTest extends TestCase
 {
     use RefreshDatabase;
+    public function test_overview_includes_active_clients_without_recent_events_and_marks_delay_after_24_hours(): void
+    {
+        $this->freezeTime();
+        $client = Empresa::factory()->create(['status' => 'active']);
+        $other = Empresa::factory()->create(['status' => 'active']);
+        $server = \App\Models\Servidor::factory()->create(['empresa_id' => $client->id]);
+        $key = 'company:'.$client->id;
+        \App\Models\RpzZone::create([
+            'zone_key' => $key, 'empresa_id' => $client->id, 'scope_type' => 'company',
+            'zone_name' => 'example.test', 'last_serial' => 1, 'revision' => 7,
+            'content_hash' => str_repeat('a', 64), 'generated_at' => now()->subDays(3),
+        ]);
+        \App\Models\ServerSyncLog::create([
+            'servidor_id' => $server->id, 'zone_key' => $key, 'revision' => 7,
+            'dominios_count' => 1, 'ip_address' => '192.0.2.1', 'created_at' => now()->subHours(24),
+        ]);
+        $this->actingAs(User::factory()->admin()->create());
+        $overview = $this->get(route('auditoria.index'))->assertOk()->viewData('overview');
+        $this->assertSame('current', $overview[$client->id]['state']);
+        $this->assertSame('inactive', $overview[$other->id]['state']);
+        $this->travel(1)->seconds();
+        $overview = $this->get(route('auditoria.index'))->assertOk()->viewData('overview');
+        $this->assertSame('late', $overview[$client->id]['state']);
+        $this->assertSame($client->id, $overview->first()['client']->id);
+    }
+
+    public function test_summary_mixes_categories_and_groups_only_repeated_activity(): void
+    {
+        $this->freezeTime();
+        foreach ([
+            ['auth.login', 'Login de teste'],
+            ['lista.externa.sync', 'Lista externa "A" sincronizada: 10 ativos no feed, 1 novos, 0 desativados'],
+            ['lista.externa.sync', 'Lista externa "B" sincronizada: 10 ativos no feed, 2 novos, 0 desativados'],
+            ['lista.externa.sync', 'Lista externa "C" sincronizada: 10 ativos no feed, 0 novos, 0 desativados'],
+            ['health.disk_low', 'Disco do servidor em 85% de uso (limite de alerta: 85%)'],
+            ['health.disk_low', 'Disco do servidor em 86% de uso (limite de alerta: 85%)'],
+            ['rpz.build_failed', 'Candidato descartado por ficar obsoleto durante o build (server:1)'],
+            ['rpz.build_failed', 'Falha inesperada'],
+            ['lista.externa.sync', 'Lista externa "D" sincronizada: 10 ativos no feed, 1 novos, 0 desativados'],
+        ] as $i => [$action, $description]) {
+            AuditLog::create(compact('action', 'description') + ['created_at' => now()->subMinutes($i)]);
+        }
+        $this->actingAs(User::factory()->admin()->create());
+        $response = $this->get(route('auditoria.index'))->assertOk()->assertViewHas('totalFiltered', 7);
+        $this->assertSame(['auth.login', 'lista.externa.sync', 'health.disk_low', 'rpz.build_failed', 'lista.externa.sync'],
+            $response->viewData('visibleLogs')->pluck('action')->all());
+        $this->assertSame(9, $this->get(route('auditoria.index', ['ocultar_rotina' => '0']))->assertOk()->viewData('visibleLogs')->total());
+    }
+
 
     public function test_daily_security_summary_preserves_counts_search_and_individual_history(): void
     {
@@ -28,6 +77,8 @@ class AdminAuditPresentationTest extends TestCase
         $this->actingAs(User::factory()->admin()->create());
         $response = $this->get(route('auditoria.index'))->assertOk()->assertViewHas('totalFiltered', 52)
             ->assertSeeText('25 bloqueios · 25 desbloqueios')->assertSeeText('1 bloqueio · 1 desbloqueio')
+            ->assertSeeText('Ver IPs')->assertDontSeeText('192.0.2.52');
+        $this->get(route('auditoria.index', ['visao' => 'seguranca']))->assertOk()
             ->assertSeeText('192.0.2.52')->assertSeeText('192.0.2.1');
         $this->assertSame(2, $response->viewData('visibleLogs')->total());
         $this->get(route('auditoria.index', ['q' => '192.0.2.42']))->assertOk()
@@ -81,7 +132,7 @@ class AdminAuditPresentationTest extends TestCase
                 'ip_address' => '192.0.2.24',
             ]);
         }
-        $response = $this->actingAs($admin)->get(route('auditoria.index'))->assertOk()
+        $response = $this->actingAs($admin)->get(route('auditoria.index', ['ocultar_rotina' => '0']))->assertOk()
             ->assertDontSee('<details class="audit-details"', false)
             ->assertDontSeeText('Sem usuário identificado')->assertDontSeeText('No matching NOTIFY response')
             ->assertSeeText('Por Operador')->assertSeeText('125.133 ativos')->assertSeeText('3 tentativas')

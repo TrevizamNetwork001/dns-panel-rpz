@@ -53,11 +53,14 @@
     </div>
 
     <nav class="audit-views" aria-label="Visão da auditoria">
-        @foreach (['resumo' => 'Resumo', 'publicacoes' => 'Publicações RPZ', 'consultas' => 'Consultas RPZ'] as $mode => $label)
+        @foreach (['resumo' => 'Resumo', 'publicacoes' => 'Publicações RPZ', 'consultas' => 'Consultas RPZ', 'seguranca' => 'Segurança · Fail2ban'] as $mode => $label)
             <a href="{{ route('auditoria.index', ['visao' => $mode] + request()->only(['q', 'data_inicio', 'data_fim'])) }}" @if ($viewMode === $mode) aria-current="page" @endif>{{ $label }}</a>
         @endforeach
     </nav>
 
+    @if ($overview->isNotEmpty())
+        @include('auditoria.partials.clients')
+    @endif
     <details class="panel audit-filters" @if ($query !== '' || $bucketFilter !== 'all' || $categoryFilter !== 'all' || $userFilter !== 'all' || $dataInicio !== '' || $dataFim !== '' || ! $ocultarRotina) open @endif>
         <summary>Pesquisar e filtrar eventos</summary>
         <form action="{{ route('auditoria.index') }}" method="GET" class="audit-filter-form">
@@ -102,17 +105,17 @@
             </div>
             <div class="audit-filter-footer">
             <input type="hidden" name="visao" value="{{ $viewMode }}">
-            @if ($viewMode === 'resumo')
+            @if (in_array($viewMode, ['resumo', 'seguranca'], true))
             <label class="audit-routine-toggle">
                 <input type="hidden" name="ocultar_rotina" value="1">
                 <input type="checkbox" name="ocultar_rotina" value="0" @checked(! $ocultarRotina)>
-                Incluir rotina e etapas técnicas antigas
+                {{ $viewMode === 'seguranca' ? 'Exibir ocorrências individuais' : 'Mostrar eventos individuais, rotina e etapas técnicas' }}
             </label>
             @endif
             <div class="audit-filter-actions">
             <button type="submit" class="button button-primary"><x-ui-icon name="search" size="16" /> Aplicar</button>
             @if ($query !== '' || $bucketFilter !== 'all' || $categoryFilter !== 'all' || $userFilter !== 'all' || $dataInicio !== '' || $dataFim !== '' || ! $ocultarRotina)
-                <a href="{{ route('auditoria.index') }}" class="button button-secondary">Limpar</a>
+                <a href="{{ route('auditoria.index', ['visao' => $viewMode]) }}" class="button button-secondary">Limpar</a>
             @endif
             </div>
             </div>
@@ -122,7 +125,16 @@
 
     <div class="panel audit-results">
         <div class="panel-header">
-            <div><h2>{{ ['resumo' => 'Atividade recente', 'publicacoes' => 'Versões publicadas', 'consultas' => 'Consultas à zona da empresa'][$viewMode] }}</h2>@if ($summaries || $securityDays->isNotEmpty())<p class="audit-help">RPZ por cliente · Fail2ban por dia · Totais por evento</p>@elseif ($viewMode !== 'resumo')<p class="audit-help">A consulta registra o acesso à lista. A ativação no DNS não é confirmada pelo painel.</p>@endif</div>
+            <div>
+                <h2>{{ ['resumo' => 'Atividade recente', 'publicacoes' => 'Versões publicadas', 'consultas' => 'Consultas à zona da empresa', 'seguranca' => 'Fail2ban'][$viewMode] }}</h2>
+                @if ($viewMode === 'seguranca' && $ocultarRotina)
+                    <p class="audit-help">Bloqueios e desbloqueios por dia</p>
+                @elseif ($viewMode === 'resumo' && $ocultarRotina)
+                    <p class="audit-help">{{ $categoryFilter === "all" ? "Todas as categorias · " : "" }}Totais por evento</p>
+                @elseif (in_array($viewMode, ['publicacoes', 'consultas'], true))
+                    <p class="audit-help">A consulta registra o acesso à lista. A ativação no DNS não é confirmada pelo painel.</p>
+                @endif
+            </div>
             <span class="audit-order">Mais recentes primeiro</span>
         </div>
 
@@ -137,6 +149,10 @@
         @else
             <ul class="audit-stream" aria-label="Eventos de auditoria">
                 @foreach ($visibleLogs as $log)
+                    @if (isset($activityGroups[$log->id]))
+                        @include('auditoria.partials.activity-group', ['group' => $activityGroups[$log->id]])
+                        @continue
+                    @endif
                     @if (isset($securityDays[$log->id]))
                         @php
                             $day = $securityDays[$log->id];
@@ -146,6 +162,15 @@
                         @endphp
                         <li class="audit-event audit-security-day" data-audit-search="{{ $terms }}">
                             <time class="audit-date" datetime="{{ $log->created_at->toIso8601String() }}"><strong>{{ $log->created_at->format('H:i:s') }}</strong><span>{{ $log->created_at->format('d/m/Y') }}</span></time>
+                            @if ($viewMode === 'resumo')
+                                <div class="audit-content">
+                                    <div class="audit-action-row">
+                                        <strong>Fail2ban</strong>
+                                        <span>{{ $bans }} {{ $bans === 1 ? 'bloqueio' : 'bloqueios' }} · {{ $unbans }} {{ $unbans === 1 ? 'desbloqueio' : 'desbloqueios' }}</span>
+                                    </div>
+                                </div>
+                                <a class="inline-link" href="{{ route('auditoria.index', ['visao' => 'seguranca', 'data_inicio' => $log->created_at->toDateString(), 'data_fim' => $log->created_at->toDateString(), 'ocultar_rotina' => 0] + request()->only(['q', 'bucket', 'usuario'])) }}">Ver IPs</a>
+                            @else
                             <details>
                                 <summary>
                                     <strong>Fail2ban</strong>
@@ -162,6 +187,7 @@
                                     @endforeach
                                 </ul>
                             </details>
+                            @endif
                         </li>
                         @continue
                     @endif
@@ -250,7 +276,9 @@
                                     <span class="audit-severity-pill">{{ $severity }}</span>
                                 @endif
                             </div>
-                            @if ($compact)
+                            @if ($log->action === 'rpz.version_published' && isset($overview[$log->empresa_id]) && isset($context['revision']))
+                                @if ($log->user_id)<div class="audit-meta">{{ $actor }}</div>@endif
+                            @elseif ($compact)
                                 <div class="audit-meta">
                                     @foreach ($compact[1] as $item)
                                         @if ($item !== null)<span>{{ $item }}</span>@endif
@@ -287,7 +315,7 @@
                                 <p class="audit-description">{{ $description }}</p>
                             @endif
                         </div>
-                        @unless ($compact)
+                        @unless ($compact || ($log->action === 'rpz.version_published' && isset($overview[$log->empresa_id]) && isset($context['revision'])))
                         <details class="audit-details">
                             <summary>Detalhes</summary>
                             <div class="audit-meta">
