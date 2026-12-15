@@ -4,6 +4,10 @@ Histórico das mudanças por data, agrupadas por área. Consulte o histórico Gi
 
 ## 15/12/2026
 
+### Desempenho do Admin
+
+- [Medições e correções em Fontes e Dashboard](desempenho-admin.md) e [avaliação de 71 skills](skills-rpz.md).
+
 ### Interface administrativa
 
 - [Revisão do Admin](auditoria-admin/README.md) com prioridades no dashboard, busca de endpoints, revisão de IP, navegação móvel, favicon e separação entre saúde atual e histórico.

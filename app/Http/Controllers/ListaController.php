@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AnatelImport;
 use App\Models\AuditLog;
 use App\Models\Empresa;
 use App\Models\Lista;
@@ -58,8 +59,23 @@ class ListaController extends Controller
             $fontes->push(new Lista(['fonte_externa' => Lista::BOTNET_C2]));
         }
 
+        // A ordenação considera todo o catálogo antes de recortar a página.
+        $anatelIds = $fontes->filter->isAnatel()->modelKeys();
+        $concluidas = $anatelIds === [] ? collect() : AnatelImport::query()
+            ->whereIntegerInRaw('lista_id', $anatelIds)
+            ->where('status', 'completed')
+            ->whereNotNull('finished_at')
+            ->selectRaw('lista_id, MAX(finished_at) AS finished_at')
+            ->groupBy('lista_id')
+            ->get()
+            ->keyBy('lista_id');
+
         $datas = $fontes->mapWithKeys(fn (Lista $lista) => [
-            $lista->getKey() => $lista->isBotnetC2() ? $botnet['publishedAt'] : $lista->ultimaAtualizacaoFonte(),
+            $lista->getKey() => match (true) {
+                $lista->isBotnetC2() => $botnet['publishedAt'],
+                $lista->isAnatel() => $concluidas->get($lista->getKey())?->finished_at,
+                default => $lista->ultimaAtualizacaoFonte(),
+            },
         ]);
 
         $fontes = $fontes->sortByDesc(fn (Lista $lista) => $datas[$lista->getKey()]?->getTimestamp() ?? PHP_INT_MIN);

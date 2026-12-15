@@ -23,12 +23,30 @@ class DashboardController extends Controller
             return $this->clienteDashboard($user);
         }
 
-        $totalEmpresas = Empresa::where('status', 'active')->count();
-        $totalServidoresAtivos = Servidor::where('status', 'active')->count();
-        $totalServidoresTotal = Servidor::count();
+        $limiteConsulta = now()->subDays(2);
+        $endpoints = Servidor::query()->toBase()
+            ->selectRaw('COUNT(*) AS total')
+            ->selectRaw("COUNT(CASE WHEN status = 'active' THEN 1 END) AS ativos")
+            ->selectRaw('COUNT(CASE WHEN last_synced_at > ? THEN 1 END) AS recentes', [$limiteConsulta])
+            ->selectRaw('COUNT(CASE WHEN last_synced_at <= ? THEN 1 END) AS atrasados', [$limiteConsulta])
+            ->selectRaw('COUNT(*) - COUNT(last_synced_at) AS sem_consulta')
+            ->first();
+        $totalServidoresAtivos = (int) $endpoints->ativos;
+        $totalServidoresTotal = (int) $endpoints->total;
         $servidoresAtencao = Servidor::comPendenciaOperacional()->count();
-        $totalListasAtivas = Lista::where('status', 'active')->count();
-        $totalListasTotal = Lista::count();
+        $resumoEndpoints = [
+            'normal' => (int) $endpoints->recentes,
+            'atencao' => (int) $endpoints->atrasados,
+            'sem_consulta' => (int) $endpoints->sem_consulta,
+        ];
+
+        $contagem = "COUNT(*) AS total, COUNT(CASE WHEN status = 'active' THEN 1 END) AS ativos";
+        $empresas = Empresa::query()->toBase()->selectRaw($contagem)->first();
+        $totalEmpresas = (int) $empresas->ativos;
+        $totalEmpresasTotal = (int) $empresas->total;
+        $listas = Lista::query()->toBase()->selectRaw($contagem)->first();
+        $totalListasAtivas = (int) $listas->ativos;
+        $totalListasTotal = (int) $listas->total;
         $totalDominios = Dominio::count();
         $totalDominiosAtivos = Dominio::where('ativo', true)->count();
 
@@ -41,18 +59,6 @@ class DashboardController extends Controller
             ->orderBy('id')
             ->take(4)
             ->get();
-
-        $resumoEndpoints = [
-            'normal' => Servidor::whereNotNull('last_synced_at')
-                ->where('last_synced_at', '>', now()->subDays(2))
-                ->count(),
-            'atencao' => Servidor::whereNotNull('last_synced_at')
-                ->where('last_synced_at', '<=', now()->subDays(2))
-                ->count(),
-            'sem_consulta' => Servidor::whereNull('last_synced_at')->count(),
-        ];
-
-        $totalEmpresasTotal = Empresa::count();
 
         $atividadeRecente = $this->atividadeRecente();
 
