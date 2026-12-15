@@ -267,11 +267,11 @@
         </div>
 
         <div id="settings-panel-backup" role="tabpanel" aria-labelledby="settings-tab-backup" data-settings-panel="backup" hidden>
-            <section class="settings-section">
-                <div class="settings-heading">
+            <details class="settings-section settings-fold" @if($errors->hasAny(['account_id', 'bucket', 'access_key_id', 'secret_access_key', 'keep_days'])) open @endif>
+                <summary class="settings-heading">
                     <div><h2>Backup externo (Cloudflare R2)</h2><p>Backup semanal do SQLite comprimido em .bak.gz</p></div>
                     <span class="settings-status {{ $r2['ativo'] ? 'is-enabled' : '' }}">{{ $r2['ativo'] ? 'Ativo' : 'Inativo' }}</span>
-                </div>
+                </summary>
                 <p class="settings-copy">Salva uma cópia comprimida do <strong>banco SQLite</strong>. O envio ao R2 depende de credenciais válidas.</p>
                 @if($r2['ativo'] && (!$r2['access_key_id'] || !$r2['secret_access_key']))<p class="settings-note">Preencha credenciais R2 válidas para retomar o envio externo. As credenciais antigas foram preservadas para recuperação.</p>@endif
 
@@ -348,7 +348,7 @@
                 @if ($ultimoBackup)
                     <p class="settings-note">Último evento de backup: <strong>{{ $ultimoBackup->description }}</strong> — {{ $ultimoBackup->created_at->diffForHumans() }}</p>
                 @endif
-            </section>
+            </details>
         </div>
     </div>
     @include('configuracoes.partials.tabs')
