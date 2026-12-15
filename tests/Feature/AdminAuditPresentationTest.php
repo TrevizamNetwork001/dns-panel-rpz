@@ -59,12 +59,13 @@ class AdminAuditPresentationTest extends TestCase
         $response = $this->actingAs(User::factory()->admin()->create())->get(route('auditoria.index'))->assertOk()
             ->assertSeeTextInOrder(['4 ocorrências', '12:00:00', '11:59:00', 'Disco com 85% de uso',
                 '11:58:00', 'Disco com 86% de uso', '11:57:00', 'Disco com 85% de uso']);
+        $this->assertSame(1, substr_count(strip_tags($response->getContent()), '12:00:00'));
         $this->assertSame(2, substr_count($response->getContent(), 'Disco com 85% de uso'));
     }
 
     public function test_summary_mixes_categories_and_groups_only_repeated_activity(): void
     {
-        $this->freezeTime();
+        $this->travelTo(today()->addHours(12));
         foreach ([
             ['auth.login', 'Login de teste'],
             ['lista.externa.sync', 'Lista externa "A" sincronizada: 1 ativos no feed, 1 novos, 1 desativados'],
@@ -82,6 +83,7 @@ class AdminAuditPresentationTest extends TestCase
         $response = $this->get(route('auditoria.index'))->assertOk()->assertViewHas('totalFiltered', 7)
             ->assertSeeText('A · 1 novo · 1 desativado')->assertSeeText('1 ativo')->assertDontSeeText('Totais por evento')
             ->assertDontSeeText('RPZ por cliente')->assertDontSee('audit-clients');
+        $this->assertSame(1, substr_count(strip_tags($response->getContent()), '11:59:00'));
         $this->assertSame(2, substr_count($response->getContent(), '<details open>'));
         $this->assertMatchesRegularExpression('/<details class="audit-details"\s+open\s*>/', $response->getContent());
         $this->assertSame(['auth.login', 'lista.externa.sync', 'health.disk_low', 'rpz.build_failed', 'lista.externa.sync'],
@@ -89,6 +91,30 @@ class AdminAuditPresentationTest extends TestCase
         $this->assertSame(9, $this->get(route('auditoria.index', ['ocultar_rotina' => '0']))->assertOk()->viewData('visibleLogs')->total());
     }
 
+
+    public function test_daily_totals_include_events_beyond_window_and_respect_filters(): void
+    {
+        $at = today()->addHours(10);
+        $ban = ['action' => 'security.ip_banned', 'created_at' => $at,
+            'description' => 'IP 192.0.2.1 bloqueado pelo fail2ban (jail sshd)'];
+        $unban = ['action' => 'security.ip_unbanned', 'created_at' => $at,
+            'description' => 'IP 192.0.2.1 desbloqueado pelo fail2ban (jail sshd)'];
+        AuditLog::create(array_replace($ban, ['created_at' => $at->copy()->subDay()]));
+        AuditLog::create(array_replace($ban, ['description' => 'IP 192.0.2.2 bloqueado pelo fail2ban (jail sshd)']));
+        AuditLog::create($unban);
+        for ($i = 0; $i < 10; $i++) {
+            DB::table('audit_logs')->insert(array_fill(0, 100, $ban));
+        }
+        $this->actingAs(User::factory()->admin()->create());
+        foreach (['resumo', 'seguranca'] as $mode) {
+            $this->get(route('auditoria.index', ['visao' => $mode]))->assertOk()
+                ->assertViewHas('totalFiltered', 1000)->assertSeeText('1001 bloqueios · 1 desbloqueio');
+        }
+        $this->get(route('auditoria.index', ['bucket' => 'warning']))->assertOk()
+            ->assertSeeText('1001 bloqueios · 0 desbloqueios');
+        $this->get(route('auditoria.index', ['q' => '192.0.2.1']))->assertOk()
+            ->assertSeeText('1000 bloqueios · 1 desbloqueio');
+    }
 
     public function test_daily_security_summary_preserves_counts_search_and_individual_history(): void
     {

@@ -151,8 +151,7 @@
                     @if (isset($securityDays[$log->id]))
                         @php
                             $day = $securityDays[$log->id];
-                            $bans = $day->where('action', 'security.ip_banned')->count();
-                            $unbans = $day->count() - $bans;
+                            [$bans, $unbans] = $securityTotals[$log->id];
                             $terms = mb_strtolower('Fail2ban bloqueios desbloqueios '.$log->created_at->format('d/m/Y').' '.$day->pluck('description')->implode(' '));
                         @endphp
                         <li class="audit-event audit-security-day" data-audit-search="{{ $terms }}">
@@ -171,13 +170,20 @@
                                     <strong>Fail2ban</strong>
                                     <span>{{ $bans }} {{ $bans === 1 ? 'bloqueio' : 'bloqueios' }} · {{ $unbans }} {{ $unbans === 1 ? 'desbloqueio' : 'desbloqueios' }}</span>
                                 </summary>
+                                @if ($day->count() < $bans + $unbans)
+                                    <p class="audit-help">Exibindo {{ $day->count() }} de {{ $bans + $unbans }} ocorrências. Filtre pela data ou pelo IP para restringir a busca.</p>
+                                @endif
                                 <ul>
                                     @foreach ($day as $event)
-                                        @php [$label, $items] = $event->adminSummary(null, null); @endphp
+                                        @php $info = $event->adminSummary(null, null); @endphp
                                         <li>
                                             <time datetime="{{ $event->created_at->toIso8601String() }}">{{ $event->created_at->format('H:i:s') }}</time>
-                                            <span>{{ $label }}</span>
-                                            <span>{{ $items[1] }}{{ $items[2] ? ' · '.$items[2] : '' }}</span>
+                                            @if ($info)
+                                                <span>{{ $info[0] }}</span>
+                                                <span>{{ $info[1][1] }}{{ $info[1][2] ? ' · '.$info[1][2] : '' }}</span>
+                                            @else
+                                                <span>{{ $event->displayDescription() ?: $event->action }}</span>
+                                            @endif
                                         </li>
                                     @endforeach
                                 </ul>

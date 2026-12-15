@@ -133,3 +133,13 @@ Validação desta revisão em SQLite com 66 testes e 574 asserções, incluindo 
 - Dentro do grupo diário de disco, ocorrências consecutivas com a mesma descrição compartilham o texto e preservam todos os horários. Mudanças de percentual, limite ou espaço livre continuam em linhas separadas. A contagem e o histórico individual permanecem disponíveis.
 
 Validação em SQLite com 67 testes e 582 asserções, incluindo a sequência de uso de disco de 85%, 85%, 86% e 85%. Seis estados da Auditoria foram renderizados com HTTP 200.
+
+## Horários e totais diários do Fail2ban
+
+Nos grupos de disco, fontes e avisos RPZ, a coluna da esquerda exibe a data. Cada ocorrência mostra seu horário dentro do grupo, inclusive a primeira.
+
+No Resumo e na aba Segurança, a linha diária do Fail2ban conta todos os bloqueios e desbloqueios do dia que correspondem aos filtros. Quando o limite de 1.000 eventos corta o dia mais antigo da seleção, uma consulta adicional conta os eventos desse dia por ação. A contagem respeita busca, período, usuário, categoria e severidade. Cada ocorrência conta uma vez, mesmo que o IP se repita.
+
+Os indicadores gerais e a listagem individual continuam limitados aos 1.000 registros mais recentes da seleção. Se o grupo da aba Segurança tiver mais ocorrências do que as exibidas, o painel informa quantas estão visíveis. Use **Ver IPs** no Resumo para restringir a busca ao dia. Se o próprio dia exceder o limite, filtre também pelo IP.
+
+Validação em SQLite com 68 testes e 594 asserções. Os testes cobrem 1.002 ocorrências no mesmo dia, exclusão de um registro do dia anterior, filtros por IP e severidade e horários únicos nos grupos de disco e fontes. Seis estados da página foram renderizados com HTTP 200.

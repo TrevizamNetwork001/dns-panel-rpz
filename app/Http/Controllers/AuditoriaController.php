@@ -109,7 +109,8 @@ class AuditoriaController extends Controller
         // -- entao filtra/pagina sobre uma janela ja reduzida pelos filtros
         // de banco acima (categoria/usuario/periodo/busca), nao mais sobre
         // um corte fixo dos ultimos 200 registros do sistema inteiro.
-        $logs = $builder->limit(self::WINDOW)->get();
+        $logs = (clone $builder)->limit(self::WINDOW)->get();
+        $boundaryDate = $logs->count() === self::WINDOW ? $logs->last()->created_at->toDateString() : null;
 
         if ($bucketFilter !== 'all') {
             $logs = $logs->filter(fn (AuditLog $log) => AuditLog::bucket($log->action) === $bucketFilter)->values();
@@ -117,14 +118,29 @@ class AuditoriaController extends Controller
 
         $totalFiltered = $logs->count();
         // Uma linha por cliente no resumo, antes de paginar. Falhas e ações humanas continuam individuais.
-        $requestGroups = $publicationGroups = $securityDays = $activityGroups = collect();
+        $requestGroups = $publicationGroups = $activityGroups = collect();
+        $securityDays = collect();
+        $securityTotals = [];
         if (in_array($viewMode, ['resumo', 'seguranca'], true) && $ocultarRotina) {
-            $securityDays = $logs->toBase()
-                ->filter(fn ($log) => in_array($log->action, ['security.ip_banned', 'security.ip_unbanned'], true)
-                    && $log->adminSummary(null, null) !== null)
-                ->groupBy(fn ($log) => $log->created_at->toDateString())
-                ->filter(fn ($day) => $day->count() > 1)
-                ->keyBy(fn ($day) => $day->first()->id);
+            $days = $logs->toBase()->whereIn('action', $fail2ban)
+                ->groupBy(fn ($log) => $log->created_at->toDateString());
+            foreach ($days as $date => $day) {
+                // Só o dia mais antigo pode estar incompleto. Contar sem carregar mais IPs.
+                $counts = $day->countBy('action');
+                if ($date === $boundaryDate) {
+                    $actions = array_filter($fail2ban, fn ($action) => $bucketFilter === 'all'
+                        || AuditLog::bucket($action) === $bucketFilter);
+                    $counts = (clone $builder)->reorder()->whereIn('action', $actions)
+                        ->where('created_at', '>=', $date)
+                        ->where('created_at', '<', $day->first()->created_at->copy()->addDay()->toDateString())
+                        ->selectRaw('action, count(*) as total')->groupBy('action')->toBase()->pluck('total', 'action');
+                }
+                if ($counts->sum() > 1) {
+                    $id = $day->first()->id;
+                    $securityDays->put($id, $day);
+                    $securityTotals[$id] = [(int) $counts->get('security.ip_banned', 0), (int) $counts->get('security.ip_unbanned', 0)];
+                }
+            }
         }
         if ($viewMode === 'resumo' && $ocultarRotina) {
             // A consulta tem horário próprio e não implica uma nova publicação.
@@ -207,7 +223,7 @@ class AuditoriaController extends Controller
 
         return view('auditoria.index', compact(
             'visibleLogs', 'totalFiltered', 'recentCount', 'authFailureCount', 'destructiveCount',
-            'query', 'bucketFilter', 'categoryFilter', 'userFilter', 'dataInicio', 'dataFim', 'ocultarRotina', 'users', 'targetNames', 'viewMode', 'rpzContext', 'summaries', 'securityDays', 'activityGroups'
+            'query', 'bucketFilter', 'categoryFilter', 'userFilter', 'dataInicio', 'dataFim', 'ocultarRotina', 'users', 'targetNames', 'viewMode', 'rpzContext', 'summaries', 'securityDays', 'securityTotals', 'activityGroups'
         ));
     }
 
