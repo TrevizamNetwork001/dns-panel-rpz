@@ -31,3 +31,9 @@ A [captura atual de Endpoints](depois/02-desk-servidores.jpg) mostra as colunas 
 ## Tipografia da Botnet C2
 
 O ajuste é exclusivo da página administrativa de detalhes da Botnet C2. Em 1366 px, o título passou de 32 para 24 px e o histórico de 24 para 14 px. Em 390 px, o título passou de 26 para 21 px. A contagem de IPs usa 15 px e os dados permanecem em 12 px. O Chromium confirmou essas medidas com dados fictícios. A página respondeu nos períodos de um, sete e trinta dias. O gráfico e a distribuição RPZ permaneceram inalterados.
+
+## Tipografia das demais fontes e submenus
+
+A escala da C2 foi incorporada ao componente Blade `listas.partials.admin-typography`. Em 1366 px, o título principal mede 24 px. Em 390 px, mede 21 px. Os títulos de seção usam 14 px e os indicadores de contagem destacados usam 15 px.
+
+O teste em Chromium com dados fictícios cobriu 13 páginas internas nas duas larguras. Foram verificados os detalhes de fontes manuais, externas, ANATEL e C2, o histórico de alterações, a criação, a edição, a prévia RPZ e cinco telas ANATEL (central, histórico, exclusões, revisão de lote e prévia de importação). A lista principal de Fontes, Servidores e Sugestões serviram de controle e mantiveram seus tamanhos anteriores. A área do cliente não recebe a nova tipografia.

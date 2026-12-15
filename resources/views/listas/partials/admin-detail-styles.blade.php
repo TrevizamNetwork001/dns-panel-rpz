@@ -62,3 +62,6 @@
         .page-content.admin-refined .source-period-filter select { width:auto; flex:1; }
     }
 </style>
+@if (auth()->user()->isAdmin() && request()->routeIs('listas.*', 'anatel.*'))
+    @include('listas.partials.admin-typography')
+@endif

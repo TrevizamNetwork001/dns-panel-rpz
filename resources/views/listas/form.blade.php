@@ -3,13 +3,14 @@
 @section('title', $lista->exists ? 'Editar fonte' : 'Nova fonte')
 
 @section('content')
+    @include('listas.partials.admin-typography')
     <style>
         .admin-list-form { max-width:1120px; margin:0 auto; }
         .admin-list-form .list-form-breadcrumb { display:flex; align-items:center; gap:12px; margin-bottom:24px; color:var(--text-soft); font-size:12px; }
         .admin-list-form .list-form-breadcrumb a { color:var(--cyan); }
         .admin-list-form .page-eyebrow { color:var(--cyan); font-size:11px; letter-spacing:.14em; }
-        .admin-list-form h1 { margin:8px 0; font-size:32px; letter-spacing:-.035em; }
-        .admin-list-form .page-heading p { margin:0; color:var(--text-soft); font-size:13px; }
+        .admin-list-form h1 { margin:8px 0; letter-spacing:-.035em; }
+        .admin-list-form .page-heading p { margin:0; color:var(--text-soft); font-size:12px; }
         .admin-list-form > .panel { padding:22px; border-radius:13px; box-shadow:none; }
         .admin-list-form > .panel > form > .form-grid { gap:20px 18px; }
         .admin-list-form .form-control { min-height:46px; padding:12px 14px; border:1px solid var(--border); border-radius:9px; background:var(--surface-soft); color:var(--text); font-size:13px; }
@@ -37,7 +38,7 @@
         .admin-list-form .source-server-empty { grid-column:1/-1; margin:0; padding:24px 12px; text-align:center; color:var(--text-muted); font-size:12px; }
         @media (max-width:800px) { .admin-list-form .source-server-grid { grid-template-columns:minmax(0,1fr); } }
         html:not([data-theme="light"]) .admin-list-form { --surface-soft:#0b2130; --border:#234151; --border-soft:#173444; --text-soft:#adc5d9; --cyan:#00cbee; }
-        @media (max-width:600px) { .admin-list-form h1 { font-size:27px; } .admin-list-form .page-heading { align-items:flex-start; } .admin-list-form > .panel { padding:18px; } }
+        @media (max-width:600px) { .admin-list-form .page-heading { align-items:flex-start; } .admin-list-form > .panel { padding:18px; } }
     </style>
     <div class="admin-list-form">
     <nav class="list-form-breadcrumb" aria-label="Navegação"><a href="{{ route('listas.index') }}">Fontes</a><x-ui-icon name="chevron" size="14" /><span>{{ $lista->exists ? 'Editar fonte' : 'Nova fonte' }}</span></nav>
