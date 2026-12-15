@@ -36,3 +36,7 @@ storage/framework/testing/
 storage/framework/views/*.php
 .phpunit*
 RESUMO_SISTEMA_E_LAYOUT_ATUAL.txt
+
+# Orientações de desenvolvimento
+AGENTS.md
+skills/
