@@ -120,3 +120,11 @@ No ambiente recuperado, o timer systemd existente continua executando o comando 
 O arquivo opcional `compose.health.yml` monta os dois arquivos PHP atualizados na imagem antiga. Para manter a atualização em futuras recriações da VM recuperada, use a lista completa de arquivos Compose do serviço em produção, incluindo esse arquivo por último. Verifique a imagem, os volumes e as variáveis antes de recriar o serviço app. Recarregue o Nginx após a troca do contêiner PHP. Instalações novas recebem o código diretamente na imagem e dispensam esse arquivo.
 
 A instalação limpa pelo script baixado do GitHub foi validada em 15/12/2026, em modo local, com volumes isolados. A configuração gerada permaneceu com permissão 0600. A imagem garante leitura da configuração do PHP e do Nginx, inclusive quando o checkout foi feito com permissões restritas.
+
+## Resultado final da primeira compactação em 15/12/2026
+
+Às 10h57 UTC o serviço concluiu a primeira execução. Os 2.182 arquivos selecionados somavam 32.185.743.834 bytes. A compactação economizou 25.445.958.540 bytes (23,70 GiB ou 79,1%). Nenhuma versão expirou nesse ciclo. O diretório RPZ passou de 33,4 para 9,7 GiB. Nenhum temporário ficou pendente. A simulação seguinte registrou zero candidatos e zero erros.
+
+Foram conferidas novamente as 15 versões atuais disponíveis, todas em formato original e com SHA-256 correto. A zona 8 permaneceu sem intervenção. O processo usou até uma CPU na primeira carga e voltou ao limite normal de 0,25 CPU. Os contêineres, imagens e volumes do laboratório de instalação foram removidos.
+
+Na leitura final, o painel indicou 30,3% de uso e 68,51 GiB livres, com ganho líquido de 53,77 GiB desde o alerta inicial. A economia dos arquivos e a variação líquida do disco são medições diferentes, pois houve builds e gravações simultâneas. O painel, o gateway e o Nginx passaram nas verificações. A rota pública /up retornou HTTP 200.
