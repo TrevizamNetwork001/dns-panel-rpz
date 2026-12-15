@@ -303,21 +303,24 @@ class AdminAuditPresentationTest extends TestCase
             'ip_address' => '192.0.2.12', 'dominios_count' => 1, 'created_at' => now()->addSecond(),
         ]);
         $response = $this->actingAs(User::factory()->admin()->create())->get(route('auditoria.index'))
-            ->assertOk()->assertViewHas('totalFiltered', 57)->assertSeeText('DNS Alfa')->assertSeeText('Versão 55')
-            ->assertSeeText('Versão 100')->assertSeeText('192.0.2.11')->assertDontSeeText('192.0.2.12')
-            ->assertSeeText('Aguardando consulta da nova versão')->assertSeeText('Publicada 55 · Consultada 54');
+            ->assertOk()->assertViewHas('totalFiltered', 56)->assertDontSeeText('DNS Alfa')->assertDontSeeText('Últimas versões')
+            ->assertDontSeeText('Zona da empresa')
+            ->assertDontSeeText('Versão 100')->assertSeeText('192.0.2.11')->assertDontSeeText('192.0.2.12')
+            ->assertSeeText('Aguardando atualização')->assertSeeText('Publicada 55 · Consultada 54');
         $this->assertSame(2, $response->viewData('visibleLogs')->total());
         $summaries = collect($response->viewData('summaries'))->values();
         $this->assertNull($summaries[0]['last']);
         $this->assertSame('54', $summaries[1]['last']['revision']);
-        $this->assertCount(2, $summaries[1]['zones']);
+        $this->assertSame('55', $summaries[1]['primary']['revision']);
         \App\Models\ServerSyncLog::create([
             'servidor_id' => $server->id, 'zone_key' => "company:$company", 'revision' => 55,
             'ip_address' => '192.0.2.13', 'dominios_count' => 1, 'created_at' => now(),
         ]);
         $this->get(route('auditoria.index'))->assertOk()->assertSeeText('Versão atual consultada')
             ->assertSeeText('Publicada 55 · Consultada 55')->assertSeeText('192.0.2.13')
-            ->assertDontSeeText('Aguardando consulta da nova versão');
-        $this->assertSame(57, $this->get(route('auditoria.index', ['visao' => 'publicacoes']))->assertOk()->viewData('visibleLogs')->total());
+            ->assertDontSeeText('Aguardando atualização');
+        $publications = $this->get(route('auditoria.index', ['visao' => 'publicacoes']))->assertOk()
+            ->assertSeeText('DNS Alfa')->assertSeeText('Versão 100');
+        $this->assertSame(57, $publications->viewData('visibleLogs')->total());
     }
 }

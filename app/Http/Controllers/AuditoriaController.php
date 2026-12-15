@@ -68,6 +68,14 @@ class AuditoriaController extends Controller
         // Filtra a rotina ja no banco, antes do limite de janela -- senao os
         // 1000 registros mais recentes ficam dominados por sync/healthcheck
         // e sobra pouco evento "de verdade" pra mostrar depois do filtro.
+        // As revisões dos servidores são independentes da versão da empresa.
+        if ($viewMode === 'resumo') {
+            $builder->where(function ($query) {
+                $query->where('action', '!=', 'rpz.version_published')
+                    ->orWhereNull('description')
+                    ->orWhere('description', 'not like', '%(server:%');
+            });
+        }
         if ($viewMode === 'publicacoes') {
             $builder->where('action', 'rpz.version_published');
         } elseif ($viewMode === 'consultas') {
@@ -125,31 +133,23 @@ class AuditoriaController extends Controller
         $rpzContext = $this->rpzContext($included);
         $summaries = [];
         foreach ($groups as $id => $group) {
-            $zones = [];
-            $lastByZone = [];
+            $primary = $last = null;
             foreach ($group as $publication) {
                 $context = $rpzContext[$publication->id] ?? [];
-                if (! isset($context['revision'])) {
+                if (! isset($context['revision']) || $context['key'] !== 'company:'.$publication->empresa_id) {
                     continue;
                 }
-                $label = $context['server'] ?? 'Zona da empresa';
-                $key = $context['key'];
                 $requestLog = $context['requests']->first();
-                $zones[$key] ??= [
-                    'label' => $label, 'revision' => $context['revision'], 'at' => $publication->created_at,
+                $primary ??= [
+                    'revision' => $context['revision'], 'at' => $publication->created_at,
                     'consulted' => $requestLog !== null,
                 ];
-                if ($requestLog && (! isset($lastByZone[$key]) || $requestLog->created_at->gt($lastByZone[$key]['at']))) {
-                    $lastByZone[$key] = ['revision' => $context['revision'], 'at' => $requestLog->created_at, 'ip' => $requestLog->ip_address];
+                if ($requestLog && (! $last || $requestLog->created_at->gt($last['at']))) {
+                    $last = ['revision' => $context['revision'], 'at' => $requestLog->created_at, 'ip' => $requestLog->ip_address];
                 }
             }
-            if ($zones) {
-                // Os números de versão são independentes em cada zona.
-                $companyKey = 'company:'.$group->first()->empresa_id;
-                $primaryKey = isset($zones[$companyKey]) ? $companyKey : array_key_first($zones);
-                $primary = $zones[$primaryKey];
-                $last = $lastByZone[$primaryKey] ?? null;
-                $summaries[$id] = compact('zones', 'primary', 'last');
+            if ($primary) {
+                $summaries[$id] = compact('primary', 'last');
             }
         }
         $users = User::orderBy('name')->get(['id', 'name']);

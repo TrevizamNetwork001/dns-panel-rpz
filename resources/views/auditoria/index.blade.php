@@ -179,8 +179,8 @@
                             $last = $summary['last'];
                             $primary = $summary['primary'];
                             $status = $primary['consulted'] ? 'Versão atual consultada'
-                                : ($last ? 'Aguardando consulta da nova versão' : 'Sem consulta registrada');
-                            $terms = [$searchText, $status, $last['ip'] ?? '', $last['revision'] ?? '', ...array_column($summary['zones'], 'label'), ...array_column($summary['zones'], 'revision')];
+                                : ($last ? 'Aguardando atualização' : 'Sem consulta registrada');
+                            $terms = [$searchText, $status, $last['ip'] ?? '', $last['revision'] ?? '', $primary['revision']];
                         @endphp
                         <li class="audit-event audit-client-summary" data-audit-search="{{ mb_strtolower(implode(' ', $terms)) }}">
                             <time class="audit-date" datetime="{{ $primary['at']->toIso8601String() }}"><strong>{{ $primary['at']->format('H:i:s') }}</strong><span>{{ $primary['at']->format('d/m/Y') }}</span></time>
@@ -190,26 +190,15 @@
                                     <span class="audit-consultation {{ $primary['consulted'] ? 'is-current' : 'is-waiting' }}">{{ $status }}</span>
                                 </div>
                                 <div class="audit-meta">
-                                    <span>{{ $primary['label'] }}</span>
                                     <span class="audit-version">Publicada {{ $primary['revision'] }} · Consultada {{ $last['revision'] ?? '—' }}</span>
                                 </div>
                                 @if ($last)
                                     <div class="audit-meta">
-                                        <span>Última consulta · {{ $last['at']->format($last['at']->isSameDay($primary['at']) ? 'H:i:s' : 'd/m/Y H:i:s') }}</span>
-                                        <bdi>{{ $last['ip'] }}</bdi>
+                                        <span>Última consulta {{ $last['at']->isSameDay($primary['at']) ? '' : 'em '.$last['at']->format('d/m/Y').' ' }}às {{ $last['at']->format('H:i:s') }}</span>
+                                        <span>IP <bdi>{{ $last['ip'] }}</bdi></span>
                                     </div>
                                 @endif
                             </div>
-                            <details class="audit-details">
-                                <summary>Últimas versões</summary>
-                                @foreach ($summary['zones'] as $zone)
-                                    <div class="audit-meta">
-                                        <strong>{{ $zone['label'] }}</strong>
-                                        <span>Versão {{ $zone['revision'] }}</span>
-                                        <time datetime="{{ $zone['at']->toIso8601String() }}">{{ $zone['at']->format('d/m/Y H:i:s') }}</time>
-                                    </div>
-                                @endforeach
-                            </details>
                         </li>
                         @continue
                     @endif
@@ -230,7 +219,7 @@
                             </div>
                             @if ($generation || $download)
                                 <div class="audit-meta">
-                                    @if ($context['server'] ?? null)<strong>{{ $context['server'] }}</strong>@elseif (isset($context['revision']))<strong>Zona da empresa</strong>@endif
+                                    @if ($context['server'] ?? null)<strong>{{ $context['server'] }}</strong>@elseif ($viewMode === 'publicacoes' && isset($context['revision']))<strong>Zona da empresa</strong>@endif
                                     @if ($log->user_id)<span>{{ $actor }}</span>@endif
                                     @if ($download)
                                         <span>{{ $origin ? 'IP da consulta · '.$origin : 'IP externo não registrado' }}</span>
