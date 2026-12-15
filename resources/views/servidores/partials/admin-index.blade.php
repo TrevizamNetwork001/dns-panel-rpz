@@ -1,7 +1,6 @@
 @include('servidores.partials.admin-index-styles')
 
 <style>
-    .page-content.admin-refined .rpz-inventory .page-heading h1 { font-size: clamp(22px, 2vw, 26px); }
     .page-content.admin-refined .rpz-inventory .page-heading { padding: 16px 20px; margin-bottom: 16px; }
     .rpz-inventory .inventory-actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .rpz-inventory .endpoint-filters[hidden] { display: none; }

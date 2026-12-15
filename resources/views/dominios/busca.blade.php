@@ -27,6 +27,37 @@
         $temFiltroAtivo = $termoOriginal !== '' || $statusFiltro !== null || $fonteId !== null;
     @endphp
 
+    @if ($isAdmin)
+        <style>
+            .admin-domain-results .status-pill { white-space: nowrap; }
+            @media (max-width: 1000px) {
+                .admin-domain-results, .admin-domain-results tbody { display: block; width: 100%; }
+                .admin-domain-results thead {
+                    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+                }
+                .admin-domain-results tr {
+                    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+                    gap: 8px; align-items: center; padding: 14px 0;
+                }
+                .admin-domain-results tr + tr { border-top: 1px solid var(--border-soft); }
+                main.page-content.admin-refined .data-table.admin-domain-results td {
+                    padding: 0; border: 0; white-space: normal; min-width: 0;
+                }
+                .admin-domain-results td:first-child,
+                .admin-domain-results td:nth-child(2) { grid-column: 1 / -1; }
+                .admin-domain-results td:first-child { font-weight: 600; }
+                .admin-domain-results td:nth-child(3) { grid-row: 4; grid-column: 1; }
+                .admin-domain-results td:last-child { grid-row: 4; grid-column: 2; justify-self: end; }
+                .admin-domain-results td:nth-child(4)::before,
+                .admin-domain-results td:nth-child(5)::before {
+                    display: block; color: var(--text-muted); font: 12px/1.5 Inter, sans-serif;
+                }
+                .admin-domain-results td:nth-child(4)::before { content: "Adicionado em"; }
+                .admin-domain-results td:nth-child(5)::before { content: "Atualizado em"; }
+            }
+        </style>
+    @endif
+
     <div class="page-heading page-heading-compact">
         <div>
             @if($isAdmin)<div class="page-eyebrow"><x-ui-icon name="shield" size="14" />Políticas de bloqueio</div>@endif
@@ -189,7 +220,7 @@
             </div>
         @else
             <div class="table-responsive">
-                <table class="data-table">
+                <table class="data-table{{ $isAdmin ? ' admin-domain-results' : '' }}">
                     <thead>
                         <tr>
                             <th>Domínio</th>

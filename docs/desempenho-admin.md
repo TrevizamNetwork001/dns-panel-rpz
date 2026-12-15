@@ -95,3 +95,9 @@ A coluna Tipo indica como a fonte é mantida. A coluna Empresa · Escopo informa
 A classificação usa a origem cadastrada. Uma fonte externa com ANATEL no nome continua externa. A quantidade de domínios pode mudar sem afetar a classificação. O formulário e os detalhes dos endpoints administrativos seguem a mesma distinção. Os rótulos do cliente, os vínculos, as importações e a distribuição permaneceram iguais.
 
 A validação em uma cópia temporária identificou duas fontes próprias e seis externas. A bateria ampliada passou com 205 testes e 1.554 asserções, incluindo testes de isolamento por empresa e apresentação do cliente.
+
+## Nova medição de Detalhes em 15/12/2026
+
+Após publicar a revisão de tipografia, a leitura do histórico e a renderização Blade foram medidas diretamente no controlador com SQLite em modo de consulta. Cada rodada percorreu os oito servidores e retornou 80 eventos por servidor. A mediana anterior à otimização era de 2.032,3 ms. Na primeira rodada após recriar o contêiner foi de 138,2 ms, com um primeiro acesso de 1.413,2 ms. Nas duas repetições as medianas foram de 74,7 e 69,2 ms, com tempos individuais entre 40,7 e 247,5 ms.
+
+A primeira abertura pode demorar mais. A comparação é indicativa, pois a carga e o estado dos caches variam. O teste não inclui trânsito de rede, autenticação HTTP, execução de JavaScript ou pintura da página no dispositivo.

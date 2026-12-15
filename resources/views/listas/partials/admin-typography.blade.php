@@ -1,8 +1,4 @@
 <style>
-    .page-content.admin-refined :is(.source-detail, .source-history, .source-tools, .admin-list-form) .page-heading h1 {
-        font-size: clamp(21px, 2vw, 24px);
-        font-weight: 600;
-    }
     .page-content.admin-refined :is(.source-detail, .source-history, .source-tools, .admin-list-form) h2,
     .page-content.admin-refined .source-tools .panel .panel-header h2,
     .page-content.admin-refined .admin-list-form .source-server-section legend {

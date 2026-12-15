@@ -1,4 +1,49 @@
 <style>
+    /* Exclusivo do Admin, incluindo Auditoria com seu tema próprio. */
+    main.page-content { font-size: 13px; }
+    main.page-content.admin-refined h1,
+    main.page-content.admin-refined .page-heading h1,
+    main.page-content .admin-audit .page-heading h1 {
+        font-size: clamp(21px, 2vw, 24px);
+        font-weight: 600;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+    }
+    main.page-content.admin-refined .page-heading,
+    main.page-content .admin-audit .page-heading {
+        padding: 16px 18px;
+        margin-bottom: 16px;
+    }
+    main.page-content h2,
+    main.page-content.admin-refined .profile-summary-card h2,
+    main.page-content.admin-refined .source-tools .panel-header h2,
+    main.page-content.admin-refined .panel-header h2,
+    main.page-content .admin-audit .panel-header h2,
+    main.page-content .recursive-dns h2,
+    main.page-content .source-tools h3 {
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.4;
+    }
+    main.page-content .admin-dashboard .metric-card,
+    main.page-content .admin-audit .metric-card,
+    main.page-content.admin-refined .admin-security .metric-card {
+        min-height: 96px;
+        padding: 14px 16px;
+    }
+    main.page-content .admin-dashboard .metric-value {
+        margin-top: 8px;
+        font-size: 20px;
+    }
+    main.page-content .admin-audit .metric-value,
+    main.page-content.admin-refined .admin-security .metric-value,
+    main.page-content .admin-settings .settings-summary dd:not(.settings-summary-note),
+    main.page-content .dns-dashboard-counts strong { font-size: 18px; }
+    @media (max-width: 600px) {
+        main.page-content.admin-refined .page-heading,
+        main.page-content .admin-audit .page-heading { padding: 14px; gap: 12px; }
+    }
+
     .endpoint-filters, .pending-review {
         display: flex; align-items: end; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
     }

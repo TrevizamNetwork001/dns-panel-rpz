@@ -37,3 +37,13 @@ O ajuste é exclusivo da página administrativa de detalhes da Botnet C2. Em 136
 A escala da C2 foi incorporada ao componente Blade `listas.partials.admin-typography`. Em 1366 px, o título principal mede 24 px. Em 390 px, mede 21 px. Os títulos de seção usam 14 px e os indicadores de contagem destacados usam 15 px.
 
 O teste em Chromium com dados fictícios cobriu 13 páginas internas nas duas larguras. Foram verificados os detalhes de fontes manuais, externas, ANATEL e C2, o histórico de alterações, a criação, a edição, a prévia RPZ e cinco telas ANATEL (central, histórico, exclusões, revisão de lote e prévia de importação). A lista principal de Fontes, Servidores e Sugestões serviram de controle e mantiveram seus tamanhos anteriores. A área do cliente não recebe a nova tipografia.
+
+## Tipografia geral do Admin e Domínios em 15/12/2026
+
+O parcial `layouts/partials/admin-operations.blade.php`, carregado somente para administradores, centraliza os títulos de 21 a 24 px e os subtítulos de 14 px. Os cabeçalhos ocupam menos espaço. Os totais do Dashboard ficam em 20 px e os indicadores de Auditoria, Segurança, Configurações e DNS Recursivo em 18 px. O histórico de Fontes mantém os totais de 15 px. Os valores, as consultas e as permissões permanecem iguais.
+
+Em Domínios, até 1000 px cada registro mostra domínio, fontes, datas, situação e ações em um cartão. A partir de 1001 px o Admin mantém a tabela. A classe e os estilos dos cartões só aparecem no HTML administrativo.
+
+A validação usou Laravel com SQLite temporário, dados fictícios e Chromium nas larguras de 320, 390, 768 e 1366 px. Foram 46 páginas ou estados do Admin e quatro controles do cliente (Dashboard, Domínios, Fontes e Servidores). As 200 verificações de largura passaram sem rolagem horizontal da página. No Admin também foram conferidos os tamanhos do título e do primeiro subtítulo disponível. Em Domínios foram abertos o menu de ações e o cadastro com filtro de fonte, sem enviar alterações. O teste de DNS Recursivo usou um ambiente sem rede e não executou instalações.
+
+Para conferir uma instalação nova, abra Dashboard e Domínios nos dois perfis. No Admin, confira o menu de ações em uma tela estreita e os dois campos de data. Em seguida abra Auditoria, Perfil e as exceções de uma empresa para conferir a tipografia. As alterações estão nas views Blade e entram na imagem montada pelo projeto.
