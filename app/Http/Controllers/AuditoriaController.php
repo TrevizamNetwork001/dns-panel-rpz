@@ -91,9 +91,18 @@ class AuditoriaController extends Controller
         }
 
         $totalFiltered = $logs->count();
+        // Uma linha por cliente no resumo, antes de paginar. Falhas e ações humanas continuam individuais.
+        $publicationGroups = collect();
+        if ($viewMode === 'resumo' && $ocultarRotina) {
+            $publicationGroups = $logs->toBase()->filter(fn ($log) => $log->action === 'rpz.version_published'
+                && $log->empresa_id !== null && $log->user_id === null)
+                ->groupBy('empresa_id')->keyBy(fn ($group) => $group->first()->id);
+        }
+        $hiddenIds = $publicationGroups->flatMap(fn ($group) => $group->skip(1)->pluck('id'))->flip();
+        $rows = $logs->reject(fn ($log) => $hiddenIds->has($log->id))->values();
         $visibleLogs = new LengthAwarePaginator(
-            $logs->forPage($page, self::PER_PAGE)->values(),
-            $totalFiltered,
+            $rows->forPage($page, self::PER_PAGE)->values(),
+            $rows->count(),
             self::PER_PAGE,
             $page,
             ['path' => $request->url(), 'query' => $request->query()]
@@ -110,12 +119,35 @@ class AuditoriaController extends Controller
             $targetNames[$type] = $ids->isEmpty() ? collect() : $model::whereIn('id', $ids)->pluck('nome', 'id');
         }
 
-        $rpzContext = $this->rpzContext($visibleLogs->getCollection());
+        $visible = $visibleLogs->getCollection();
+        $groups = $publicationGroups->only($visible->pluck('id')->all());
+        $included = $visible->toBase()->concat($groups->flatten(1))->unique('id');
+        $rpzContext = $this->rpzContext($included);
+        $summaries = [];
+        foreach ($groups as $id => $group) {
+            $zones = [];
+            $last = null;
+            foreach ($group as $publication) {
+                $context = $rpzContext[$publication->id] ?? [];
+                if (! isset($context['revision'])) {
+                    continue;
+                }
+                $label = $context['server'] ?? 'Zona da empresa';
+                $zones[$context['key']] ??= ['label' => $label, 'revision' => $context['revision'], 'at' => $publication->created_at];
+                $requestLog = $context['requests']->first();
+                if ($requestLog && (! $last || $requestLog->created_at->gt($last['at']))) {
+                    $last = ['label' => $label, 'revision' => $context['revision'], 'at' => $requestLog->created_at, 'ip' => $requestLog->ip_address];
+                }
+            }
+            if ($zones) {
+                $summaries[$id] = compact('zones', 'last');
+            }
+        }
         $users = User::orderBy('name')->get(['id', 'name']);
 
         return view('auditoria.index', compact(
             'visibleLogs', 'totalFiltered', 'recentCount', 'authFailureCount', 'destructiveCount',
-            'query', 'bucketFilter', 'categoryFilter', 'userFilter', 'dataInicio', 'dataFim', 'ocultarRotina', 'users', 'targetNames', 'viewMode', 'rpzContext'
+            'query', 'bucketFilter', 'categoryFilter', 'userFilter', 'dataInicio', 'dataFim', 'ocultarRotina', 'users', 'targetNames', 'viewMode', 'rpzContext', 'summaries'
         ));
     }
 
@@ -140,7 +172,7 @@ class AuditoriaController extends Controller
             if ($scope === 'server') {
                 $serverIds[] = $id;
             }
-            $contexts[$log->id] = ['server' => $scope === 'server' ? $id : null];
+            $contexts[$log->id] = ['key' => $key, 'server' => $scope === 'server' ? $id : null];
             if ($log->action === 'rpz.version_published' && preg_match('/, revision (\d+)(?=,|\))/', $description, $revision)) {
                 $contexts[$log->id]['revision'] = $revision[1];
                 $publications[$log->id] = [$key, $revision[1], $log->created_at];
@@ -163,7 +195,7 @@ class AuditoriaController extends Controller
 
         $requests = \App\Models\ServerSyncLog::query()
             ->whereIn('zone_key', array_unique(array_column($publications, 0)))
-            ->whereIn('revision', array_unique(array_column($publications, 1)))
+            ->whereIntegerInRaw('revision', array_unique(array_column($publications, 1)))
             ->where('created_at', '>=', min(array_column($publications, 2)))
             ->whereNotNull('ip_address')
             ->whereNotIn('ip_address', ['', '::1', '127.0.0.1'])

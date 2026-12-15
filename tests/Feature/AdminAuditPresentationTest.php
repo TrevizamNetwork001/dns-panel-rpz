@@ -273,4 +273,38 @@ class AdminAuditPresentationTest extends TestCase
         $this->get(route('auditoria.index', ['visao' => 'consultas']))->assertOk()
             ->assertViewHas('totalFiltered', 1)->assertSeeText('192.0.2.5');
     }
+
+    public function test_summary_groups_across_pages_while_keeping_independent_versions_and_last_consultation(): void
+    {
+        $server = \App\Models\Servidor::factory()->create(['nome' => 'DNS Alfa']);
+        $company = $server->empresa_id;
+        $other = Empresa::factory()->create();
+        foreach (range(1, 55) as $version) {
+            AuditLog::create([
+                'empresa_id' => $company, 'action' => 'rpz.version_published',
+                'description' => "Nova versão RPZ publicada (company:$company, revision $version, 100 bytes, 10ms)",
+                'created_at' => now()->subMinutes(60 - $version),
+            ]);
+        }
+        foreach ([[$company, "server:$server->id", 100], [$other->id, "company:$other->id", 54]] as [$owner, $key, $version]) {
+            AuditLog::create([
+                'empresa_id' => $owner, 'action' => 'rpz.version_published',
+                'description' => "Nova versão RPZ publicada ($key, revision $version, 100 bytes, 10ms)",
+                'created_at' => now(),
+            ]);
+        }
+        \App\Models\ServerSyncLog::create([
+            'servidor_id' => $server->id, 'zone_key' => "company:$company", 'revision' => 54,
+            'ip_address' => '192.0.2.11', 'dominios_count' => 1, 'created_at' => now()->subMinutes(6)->addSeconds(20),
+        ]);
+        $response = $this->actingAs(User::factory()->admin()->create())->get(route('auditoria.index'))
+            ->assertOk()->assertViewHas('totalFiltered', 57)->assertSeeText('DNS Alfa')->assertSeeText('Versão 55')
+            ->assertSeeText('Versão 100')->assertSeeText('192.0.2.11');
+        $this->assertSame(2, $response->viewData('visibleLogs')->total());
+        $summaries = collect($response->viewData('summaries'))->values();
+        $this->assertNull($summaries[0]['last']);
+        $this->assertSame('54', $summaries[1]['last']['revision']);
+        $this->assertCount(2, $summaries[1]['zones']);
+        $this->assertSame(57, $this->get(route('auditoria.index', ['visao' => 'publicacoes']))->assertOk()->viewData('visibleLogs')->total());
+    }
 }

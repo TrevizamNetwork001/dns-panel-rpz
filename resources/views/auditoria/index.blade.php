@@ -122,7 +122,7 @@
 
     <div class="panel audit-results">
         <div class="panel-header">
-            <div><h2>{{ ['resumo' => 'Atividade recente', 'publicacoes' => 'Versões publicadas', 'consultas' => 'Consultas à zona da empresa'][$viewMode] }}</h2>@if ($viewMode !== 'resumo')<p class="audit-help">A consulta registra o acesso à lista. A ativação no DNS não é confirmada pelo painel.</p>@endif</div>
+            <div><h2>{{ ['resumo' => 'Atividade recente', 'publicacoes' => 'Versões publicadas', 'consultas' => 'Consultas à zona da empresa'][$viewMode] }}</h2>@if ($summaries)<p class="audit-help">Publicações agrupadas por cliente. Os totais contam cada evento.</p>@elseif ($viewMode !== 'resumo')<p class="audit-help">A consulta registra o acesso à lista. A ativação no DNS não é confirmada pelo painel.</p>@endif</div>
             <span class="audit-order">Mais recentes primeiro</span>
         </div>
 
@@ -173,6 +173,42 @@
                         ]));
                         $routine = \App\Models\AuditLog::isRotina($log->action);
                     @endphp
+                    @if (isset($summaries[$log->id]))
+                        @php
+                            $summary = $summaries[$log->id];
+                            $last = $summary['last'];
+                            $terms = [$searchText, $last['ip'] ?? '', $last['revision'] ?? '', ...array_column($summary['zones'], 'label'), ...array_column($summary['zones'], 'revision')];
+                        @endphp
+                        <li class="audit-event audit-client-summary" data-audit-search="{{ mb_strtolower(implode(' ', $terms)) }}">
+                            <time class="audit-date" datetime="{{ $log->created_at->toIso8601String() }}"><strong>{{ $log->created_at->format('H:i:s') }}</strong><span>{{ $log->created_at->format('d/m/Y') }}</span></time>
+                            <div class="audit-content">
+                                <div class="audit-action-row">
+                                    <strong class="audit-client">{{ $client }}</strong>
+                                    <span class="audit-action">RPZ publicada</span>
+                                </div>
+                                @if ($last)
+                                    <div class="audit-meta">
+                                        <span>Última consulta · {{ $last['at']->format($last['at']->isSameDay($log->created_at) ? 'H:i:s' : 'd/m/Y H:i:s') }}</span>
+                                        <span>{{ $last['label'] }} · <span class="audit-version">Versão {{ $last['revision'] }}</span></span>
+                                        <bdi>{{ $last['ip'] }}</bdi>
+                                    </div>
+                                @else
+                                    <div class="audit-meta">Sem consulta registrada para as publicações selecionadas</div>
+                                @endif
+                            </div>
+                            <details class="audit-details">
+                                <summary>Últimas versões</summary>
+                                @foreach ($summary['zones'] as $zone)
+                                    <div class="audit-meta">
+                                        <strong>{{ $zone['label'] }}</strong>
+                                        <span>Versão {{ $zone['revision'] }}</span>
+                                        <time datetime="{{ $zone['at']->toIso8601String() }}">{{ $zone['at']->format('d/m/Y H:i:s') }}</time>
+                                    </div>
+                                @endforeach
+                            </details>
+                        </li>
+                        @continue
+                    @endif
                     <li class="audit-event audit-severity-{{ $bucket }}{{ $routine ? ' audit-event-routine' : '' }}" data-audit-search="{{ $searchText }}">
                         <time class="audit-date" datetime="{{ $log->created_at->toIso8601String() }}"><strong>{{ $log->created_at->format('H:i:s') }}</strong><span>{{ $log->created_at->format('d/m/Y') }}</span></time>
                         <div class="audit-content">
@@ -190,7 +226,7 @@
                             </div>
                             @if ($generation || $download)
                                 <div class="audit-meta">
-                                    @if ($context['server'] ?? null)<strong>{{ $context['server'] }}</strong>@endif
+                                    @if ($context['server'] ?? null)<strong>{{ $context['server'] }}</strong>@elseif (isset($context['revision']))<strong>Zona da empresa</strong>@endif
                                     @if ($log->user_id)<span>{{ $actor }}</span>@endif
                                     @if ($download)
                                         <span>{{ $origin ? 'IP da consulta · '.$origin : 'IP externo não registrado' }}</span>
