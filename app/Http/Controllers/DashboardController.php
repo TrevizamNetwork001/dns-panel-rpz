@@ -47,7 +47,6 @@ class DashboardController extends Controller
         $listas = Lista::query()->toBase()->selectRaw($contagem)->first();
         $totalListasAtivas = (int) $listas->ativos;
         $totalListasTotal = (int) $listas->total;
-        $totalDominios = Dominio::count();
         $totalDominiosAtivos = Dominio::where('ativo', true)->count();
 
         $servidores = Servidor::with('empresa')
@@ -70,7 +69,6 @@ class DashboardController extends Controller
             'servidoresAtencao',
             'totalListasAtivas',
             'totalListasTotal',
-            'totalDominios',
             'totalDominiosAtivos',
             'servidores',
             'resumoEndpoints',

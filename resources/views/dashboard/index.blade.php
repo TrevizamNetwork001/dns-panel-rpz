@@ -13,7 +13,6 @@
     </div>
 
     @php
-        $totalDominiosInativos = $totalDominios - $totalDominiosAtivos;
         $totalListasInativas = $totalListasTotal - $totalListasAtivas;
         $percentFontes = $totalListasTotal > 0 ? round(($totalListasAtivas / $totalListasTotal) * 100) : 0;
         $percentEndpoints = $totalServidoresTotal > 0 ? round(($totalServidoresAtivos / $totalServidoresTotal) * 100) : 0;
@@ -28,7 +27,6 @@
             <div class="metric-value-row">
                 <div class="metric-value">{{ number_format($totalDominiosAtivos, 0, ',', '.') }}</div>
             </div>
-            <div class="metric-footer"><span>{{ number_format($totalDominios, 0, ',', '.') }} cadastrados no total ({{ number_format($totalDominiosInativos, 0, ',', '.') }} inativos)</span></div>
         </div>
 
         <div class="metric-card">
