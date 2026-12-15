@@ -57,16 +57,24 @@
     .admin-settings .settings-summary-note { color:var(--text-muted); font-size:11px; line-height:1.7; }
     @media(max-width:1050px) { .admin-settings { grid-template-columns:minmax(0,1fr); } .admin-settings .settings-tabs { display:flex; flex-wrap:wrap; gap:5px; } .admin-settings [data-settings-panel] { grid-column:1; grid-row:3; } }
     @media(max-width:650px) { .admin-settings .settings-section { padding:16px; } .admin-settings .settings-fields,.admin-settings .settings-links,.admin-settings .settings-summary { grid-template-columns:minmax(0,1fr); } .admin-settings .settings-inventory > div { grid-template-columns:minmax(0,1fr); gap:4px; } .admin-settings .settings-tab { padding:9px; font-size:12px; } .admin-settings .settings-tabs { padding:7px; } }
-    .admin-settings .settings-health { --disk-color:var(--green); padding:16px; margin-bottom:16px; background:var(--surface-soft); border-radius:8px; font-size:14px; font-variant-numeric:tabular-nums; }
+    .admin-settings .settings-health { --disk-color:var(--green); --disk-free:#79b8ff; padding:16px; margin-bottom:16px; background:var(--surface-soft); border-radius:8px; font-size:14px; font-variant-numeric:tabular-nums; }
     .admin-settings .settings-health.is-warning { --disk-color:var(--danger); }
     .admin-settings .settings-health-heading, .admin-settings .settings-disk-heading { display:flex; align-items:center; justify-content:space-between; gap:6px 16px; flex-wrap:wrap; }
     .admin-settings .settings-health-heading strong, .admin-settings .settings-health dd { display:flex; align-items:center; gap:8px; }
     .admin-settings .settings-health i { width:8px; height:8px; border-radius:50%; background:var(--green); }
     .admin-settings .settings-health-heading i, .admin-settings .settings-disk-track > div { background:var(--disk-color); }
     .admin-settings .settings-health time, .admin-settings .settings-health dt { font-size:13px; color:var(--text-muted); }
-    .admin-settings .settings-disk-heading { margin:18px 0 8px; }
-    .admin-settings .settings-disk-track { height:8px; background:var(--border-soft); border-radius:8px; overflow:hidden; }
-    .admin-settings .settings-disk-track > div { height:100%; border-radius:inherit; }
+    html[data-theme="light"] .admin-settings .settings-health { --disk-free:#205bb1; }
+    .admin-settings .settings-disk-heading { margin:18px 0 8px; gap:6px; font-weight:600; }
+    .admin-settings .settings-disk-heading strong { color:var(--disk-color); }
+    .admin-settings .settings-disk-heading span { color:var(--disk-free); }
+    .admin-settings .settings-disk-heading > *::before { content:""; display:inline-block; width:7px; height:7px; margin-right:6px; vertical-align:middle; border-radius:50%; background:currentColor; }
+    .admin-settings .settings-disk-track { height:8px; background:var(--disk-free); border-radius:8px; overflow:hidden; }
+    .admin-settings .settings-disk-track > div { height:100%; }
+    @media(max-width:360px) {
+        .admin-settings .settings-disk-heading { font-size:13px; }
+        .admin-settings .settings-disk-heading > *::before { display:none; }
+    }
     .admin-settings .settings-health dl { margin:16px 0 0; display:flex; flex-wrap:wrap; gap:12px 32px; }
     .admin-settings .settings-health dt { margin-bottom:4px; }
     @media(max-width:600px) { .admin-settings .settings-health dl { flex-direction:column; } }
