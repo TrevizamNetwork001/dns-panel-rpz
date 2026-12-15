@@ -29,6 +29,16 @@ class TelegramNotifier
         return $this->send($texto);
     }
 
+    public function notifyR2Usage(int $bytes): bool
+    {
+        $percent = number_format(100 * $bytes / R2BackupUploader::REFERENCE_BYTES, 2, ',', '.');
+        $gb = number_format($bytes / 1_000_000_000, 3, ',', '.');
+
+        return $this->send("⚠️ <b>DNS Panel RPZ · Espaço no R2</b>\n"
+            ."O consumo atingiu ".R2BackupUploader::ALERT_PERCENT."% ou mais da referência de 10 GB.\n"
+            ."Uso do bucket: {$gb} GB ({$percent}%). Confira Configurações → Backup.");
+    }
+
     public function sendTest(): bool
     {
         return $this->send('✅ Teste de conexão do painel RPZ. Se você está vendo isso, a integração funciona.');

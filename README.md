@@ -130,7 +130,7 @@ Unbound do cliente (rpz: + url:)
 | `queue` | `queue:work` — extração ANATEL, build/publish de zona RPZ, envio de NOTIFY |
 | `scheduler` | `schedule:work` — limpeza de servidores inativos, reconciliação `rpz:build --dirty` |
 | `external-sync` | Loop próprio, sincroniza listas externas a cada `AUTOMATION_INTERVAL` (padrão 6h) |
-| `backup` | Loop próprio, backup semanal do SQLite (gzip) pro R2, retenção local 14 dias |
+| `backup` | Loop próprio, backup semanal do SQLite (XZ) pro R2, retenção local 14 dias |
 | `rpz-primary` | Serviço UDP/53 dedicado — sondagem SOA + NOTIFY pro mecanismo `primary:` do Unbound (opcional, ver RUNBOOK) |
 
 Stack: Laravel 13 + SQLite + PHP 8.4-FPM (Alpine) + Nginx, tudo em Docker (`compose.yml` / `Dockerfile`). Detalhe completo em [Infraestrutura](#infraestrutura).
@@ -354,15 +354,15 @@ Quando alguém se cadastra pelo formulário público (`/cadastro`), o painel man
 <a id="backup"></a>
 ## ☁️ Backup externo (Cloudflare R2)
 
-O backup automático do SQLite ocorre uma vez por semana e gera `database.sqlite.auto-AAAAMMDD-HHMMSS.bak.gz`. Usa a API `.backup` do SQLite antes de comprimir com gzip e publica o arquivo apenas após verificar a compressão. O volume local `/backups` retém 14 dias. O serviço `backup` verifica a cada hora se passaram sete dias desde o último backup concluído; reinícios não reiniciam esse prazo. O botão **Fazer backup agora** permite execução manual e reinicia o prazo semanal.
+O backup automático do SQLite ocorre uma vez por semana e gera `database.sqlite.auto-AAAAMMDD-HHMMSS.bak.xz`. Usa a API `.backup` do SQLite antes de comprimir com XZ e publica o arquivo apenas após verificar a compressão. O volume local `/backups` retém 14 dias. O serviço `backup` verifica a cada hora se passaram sete dias desde o último backup concluído; reinícios não reiniciam esse prazo. O botão **Fazer backup agora** permite execução manual e reinicia o prazo semanal.
 
 - Configuração em `/configuracoes` → **Backup**, com credenciais R2 criptografadas em `settings` e fallback para `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`.
-- Após um envio confirmado, ao atingir dez backups remotos, mantém os cinco mais recentes. A retenção por idade (padrão 30 dias) também preserva os cinco mais recentes. Reconhece `.bak` antigos e `.bak.gz`; não remove outros arquivos. Os backups antigos não são recomprimidos.
-- **Consultar espaço via API** soma todos os objetos do bucket, incluindo pastas diferentes de `backups/`, usando as credenciais existentes. Exibe quantidade, GB usados, data da consulta e margem estimada até 10 GB. Consulta também após cada backup enviado, com aviso na tela e registro na auditoria se atingir 8 GB (80%). A franquia Standard é de 10 GB-mês por conta: outros buckets e a média mensal não estão incluídos na estimativa; não é saldo de cobrança nem limite de capacidade.
+- Após um envio confirmado, ao atingir dez backups remotos, mantém os cinco mais recentes. A retenção por idade (padrão 30 dias) também preserva os cinco mais recentes. Reconhece `.bak`, `.bak.gz` e `.bak.xz` e preserva os demais arquivos. Os backups antigos não são recomprimidos.
+- **Consultar espaço via API** soma todos os objetos do bucket, incluindo pastas diferentes de `backups/`, usando as credenciais existentes. Exibe quantidade, GB usados, data da consulta e margem estimada até 10 GB. A cada sete dias, o serviço de backup verifica o consumo e avisa pelo Telegram se o uso atingir 7 GB (70%) ou mais. A consulta manual atualiza a tela sem enviar mensagens ou alterar o intervalo semanal. A franquia Standard é de 10 GB-mês por conta: outros buckets e a média mensal não estão incluídos na estimativa; não é saldo de cobrança nem limite de capacidade.
 - **Testar conexão** escreve e lê um objeto temporário exclusivo, apaga-o e verifica a exclusão antes de informar sucesso. Falhas na limpeza também são apresentadas.
 - `php artisan backup:run` executa manualmente; `php artisan backup:run --scheduled` respeita o intervalo semanal. Uma trava compartilhada evita backups manuais e automáticos simultâneos.
 - Os containers `app` e `backup` precisam montar `rpz-backups:/backups`. O backup cobre o banco SQLite, não todos os arquivos do servidor.
-- Para restaurar, descompacte primeiro em um arquivo separado: `gzip -dc backup.bak.gz > database-restaurado.sqlite`. Verifique `sqlite3 database-restaurado.sqlite 'PRAGMA integrity_check;'` antes de seguir o procedimento de restauração do RUNBOOK. Preserve a `APP_KEY` original para ler segredos criptografados.
+- Para restaurar, use `xz -dc backup.bak.xz > database-restaurado.sqlite` em um diretório separado. Para cópias antigas, use `gzip -dc backup.bak.gz > database-restaurado.sqlite`. Verifique `sqlite3 database-restaurado.sqlite 'PRAGMA integrity_check;'` antes de seguir o procedimento de restauração do RUNBOOK. Preserve a `APP_KEY` original para ler segredos criptografados.
 
 <a id="limpeza"></a>
 ## 🧹 Limpeza de servidores inativos

@@ -27,6 +27,8 @@
             activate(tab.dataset.settingsTab);
             var url = new URL(window.location.href);
             url.searchParams.set('aba', tab.dataset.settingsTab);
+            url.searchParams.delete('expandir');
+            if (url.hash === '#r2-usage') url.hash = '';
             window.history.replaceState({}, '', url);
         }
 
@@ -47,5 +49,10 @@
 
         var requestedTab = new URLSearchParams(window.location.search).get('aba');
         activate(tabs.some(function (tab) { return tab.dataset.settingsTab === requestedTab; }) ? requestedTab : 'geral');
+        @if (session()->has('r2_usage'))
+            if (requestedTab === 'backup') {
+                document.getElementById('r2-usage')?.focus();
+            }
+        @endif
     })();
 </script>

@@ -7,6 +7,7 @@
 .env.staging
 /.recovery/
 /backups_database.sqlite.auto-*.bak.gz
+/backups_database.sqlite.auto-*.bak.xz
 .phpactor.json
 .phpunit.result.cache
 /.codex

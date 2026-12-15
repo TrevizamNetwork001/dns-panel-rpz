@@ -1,4 +1,28 @@
 <style>
+    .admin-settings .r2-usage { --used:#79b8ff; margin-top:22px; padding:20px; border:1px solid var(--border-soft); background:var(--surface-soft); border-radius:12px; font-variant-numeric:tabular-nums; scroll-margin:84px; }
+    html[data-theme="light"] .admin-settings .r2-usage { --used:#205bb1; }
+    .admin-settings .r2-usage.is-warning { --used:var(--danger); }
+    .admin-settings .r2-header, .admin-settings .r2-legend { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; }
+    .admin-settings .r2-header h3 { margin:0 0 4px; font-size:16px; }
+    .admin-settings .r2-header form { margin:0; max-width:100%; }
+    .admin-settings .r2-header small, .admin-settings .r2-usage dt, .admin-settings .r2-legend { color:var(--text-muted); font-size:13px; }
+    .admin-settings .r2-usage dl { margin:20px 0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+    .admin-settings .r2-usage dd { font-size:22px; margin-top:6px; font-weight:600; }
+    .admin-settings .r2-usage dd small { font-size:14px; }
+    .admin-settings .r2-usage dl > div:first-child dd, .admin-settings .r2-legend strong, .admin-settings .r2-usage [role="alert"] { color:var(--used); }
+    .admin-settings .r2-usage dl > div:nth-child(2) dd { color:var(--green); }
+    .admin-settings .r2-track { height:9px; position:relative; border-radius:9px; background:var(--green); }
+    .admin-settings .r2-track div { background:var(--used); height:100%; border-radius:inherit; }
+    .admin-settings .r2-track i { position:absolute; top:-3px; height:15px; width:2px; background:var(--text); box-shadow:0 0 0 1px var(--surface); }
+    .admin-settings .r2-legend { margin-top:12px; }
+    .admin-settings .r2-usage .settings-note { margin:16px 0 0; padding-top:12px; border-top:1px solid var(--border-soft); }
+    @media(max-width:680px) {
+        .admin-settings .r2-usage { padding:14px; }
+        .admin-settings .r2-usage dl { grid-template-columns:1fr; gap:12px; }
+        .admin-settings .r2-usage dl > div { display:flex; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:4px; }
+        .admin-settings .r2-usage dd { font-size:17px; margin:0; }
+        .admin-settings .r2-header .button { white-space:normal; max-width:100%; }
+    }
     .admin-settings { max-width:1400px; margin:0 auto; display:grid; grid-template-columns:190px minmax(0,1fr); gap:20px; align-items:start; }
     .admin-settings [hidden] { display:none!important; }
     .admin-settings > .page-heading { grid-column:1/-1; margin-bottom:0; }

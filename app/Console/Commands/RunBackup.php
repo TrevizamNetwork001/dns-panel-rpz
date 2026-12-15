@@ -24,7 +24,16 @@ class RunBackup extends Command
         }
 
         try {
-            return $this->runBackup($uploader);
+            $result = $this->runBackup($uploader);
+            if ($this->option('scheduled')) {
+                try {
+                    $uploader->checkWeeklyUsage();
+                } catch (\Throwable) {
+                    $this->warn('Não foi possível concluir a verificação semanal do R2.');
+                }
+            }
+
+            return $result;
         } finally {
             $lock->release();
         }
@@ -61,7 +70,7 @@ class RunBackup extends Command
         }
 
         $backupDir = rtrim(env('BACKUP_DIR', '/backups'), '/');
-        $latest = collect(glob("{$backupDir}/database.sqlite.auto-*.bak.gz"))
+        $latest = collect(glob("{$backupDir}/database.sqlite.auto-*.bak.xz"))
             ->sort()
             ->last();
 
@@ -112,10 +121,8 @@ class RunBackup extends Command
         if ($prune['erro'] !== null) {
             $this->warn($prune['erro']);
         }
-        $usage = $uploader->storageUsage();
-        if (($usage['warning'] ?? false) === true) {
-            AuditLog::record('backup.storage_warning', 'O bucket R2 atingiu 80% ou mais da referência de 10 GB.');
-            $this->warn('O bucket R2 atingiu 80% ou mais da referência de 10 GB.');
+        if (! $this->option('scheduled')) {
+            $uploader->storageUsage();
         }
         $this->recordCompletion();
         $this->info('Backup local e envio ao R2 concluídos.');

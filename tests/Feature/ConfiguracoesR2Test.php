@@ -43,7 +43,7 @@ class ConfiguracoesR2Test extends TestCase
             'access_key_id' => 'chave-acesso',
             'secret_access_key' => 'chave-secreta',
             'keep_days' => '45',
-        ])->assertRedirect();
+        ])->assertRedirect(route('configuracoes.index', ['aba' => 'backup', 'expandir' => 'r2']));
 
         $this->assertSame('45', Setting::get('r2_keep_days'));
 
@@ -75,8 +75,34 @@ class ConfiguracoesR2Test extends TestCase
         $admin = User::factory()->admin()->create();
 
         $this->actingAs($admin)->post(route('configuracoes.r2.test'))
-            ->assertRedirect()
+            ->assertRedirect(route('configuracoes.index', ['aba' => 'backup', 'expandir' => 'r2']))
             ->assertSessionHas('error');
+    }
+
+    public function test_storage_query_reopens_backup_and_displays_results(): void
+    {
+        $usage = ['bytes' => 121_000_000, 'free_tier_remaining_bytes' => 9_879_000_000,
+            'warning' => false, 'objects' => 3, 'checked_at' => now()->toIso8601String(), 'erro' => null];
+        $this->mock(\App\Services\R2BackupUploader::class, function ($mock) use ($usage) {
+            $mock->shouldReceive('storageUsage')->once()->andReturn($usage);
+            $mock->shouldReceive('config')->andReturn(['ativo' => false, 'account_id' => '', 'bucket' => '',
+                'access_key_id' => '', 'secret_access_key' => '', 'keep_days' => 30]);
+        });
+        $url = route('configuracoes.index', ['aba' => 'backup', 'expandir' => 'r2']);
+        $this->actingAs(User::factory()->admin()->create())->post(route('configuracoes.r2.storage'))
+            ->assertRedirect($url)->assertSessionHas('r2_usage');
+        $this->get($url)->assertOk()->assertSee('settings-fold" open', false)
+            ->assertSee('1,21%')->assertSee('9,879')->assertSee('0,121');
+    }
+
+    public function test_cached_threshold_warns_on_general_and_backup_without_opening_the_form(): void
+    {
+        $usage = ['bytes' => 7_000_000_000, 'free_tier_remaining_bytes' => 3_000_000_000,
+            'warning' => true, 'objects' => 5, 'checked_at' => now()->toIso8601String()];
+        $this->actingAs(User::factory()->admin()->create())->withSession(['r2_usage' => $usage])
+            ->get(route('configuracoes.index'))->assertOk()
+            ->assertSee('Alerta de uso no R2')->assertSee('70,00% de 10 GB')
+            ->assertSee('atingiu 70% ou mais')->assertDontSee('settings-fold" open', false);
     }
 
     public function test_manual_backup_button_queues_the_backup_without_waiting_for_the_http_timeout(): void
@@ -84,7 +110,9 @@ class ConfiguracoesR2Test extends TestCase
         $admin = User::factory()->admin()->create();
 
         \Illuminate\Support\Facades\Queue::fake();
-        $this->actingAs($admin)->post(route('configuracoes.backup.run'))->assertRedirect()->assertSessionHas('status');
+        $this->actingAs($admin)->post(route('configuracoes.backup.run'))
+            ->assertRedirect(route('configuracoes.index', ['aba' => 'backup', 'expandir' => 'r2']))
+            ->assertSessionHas('status');
         \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\RunDatabaseBackup::class);
 
         $this->assertDatabaseHas('audit_logs', ['action' => 'backup.manual_triggered']);

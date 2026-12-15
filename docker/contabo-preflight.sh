@@ -24,9 +24,12 @@ test ! -e /var/www/html/bootstrap/cache/config.php || {
 }
 php /opt/contabo/preflight.php
 found_backup=0
-for backup in /backups/database.sqlite.auto-*.bak.gz; do
+for backup in /backups/database.sqlite.auto-*.bak.gz /backups/database.sqlite.auto-*.bak.xz; do
     test -f "$backup" || continue
-    gzip -t "$backup"
+    case "$backup" in
+        *.xz) xz -t "$backup" ;;
+        *.gz) gzip -t "$backup" ;;
+    esac
     found_backup=1
 done
 test "$found_backup" -eq 1 || { echo 'Backup local validado ausente.' >&2; exit 1; }

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AuditLog;
 use App\Models\Setting;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -11,6 +12,14 @@ use League\Flysystem\UnableToWriteFile;
 
 class R2BackupUploader
 {
+    public const REFERENCE_BYTES = 10_000_000_000;
+    public const ALERT_PERCENT = 70;
+
+    private static function atAlertLevel(int $bytes): bool
+    {
+        return $bytes >= self::REFERENCE_BYTES * self::ALERT_PERCENT / 100;
+    }
+
     public function config(): array
     {
         return [
@@ -99,7 +108,7 @@ class R2BackupUploader
 
             $backups = [];
             foreach ($disk->listContents('backups') as $item) {
-                if ($item->isFile() && preg_match('/^database\.sqlite\.auto-\d{8}-\d{6}\.bak(?:\.gz)?$/', basename($item->path()))) {
+                if ($item->isFile() && preg_match('/^database\.sqlite\.auto-\d{8}-\d{6}\.bak(?:\.(?:gz|xz))?$/', basename($item->path()))) {
                     $backups[] = $item;
                 }
             }
@@ -145,21 +154,57 @@ class R2BackupUploader
                 'erro' => null,
                 'bytes' => $bytes,
                 'objects' => $objects,
-                'warning' => $bytes >= 8_000_000_000,
-                'free_tier_remaining_bytes' => max(0, 10_000_000_000 - $bytes),
+                'warning' => self::atAlertLevel($bytes),
+                'free_tier_remaining_bytes' => max(0, self::REFERENCE_BYTES - $bytes),
                 'checked_at' => now()->toIso8601String(),
             ];
             Cache::put($this->usageCacheKey(), $usage, now()->addDays(8));
-
-            return $usage;
         } catch (\Throwable $e) {
             return ['erro' => 'Não foi possível consultar o espaço do R2. Confira a conexão e a permissão de listar objetos do bucket.'];
+        }
+
+        return $usage;
+    }
+
+    // O comando backup:run mantém o lock compartilhado durante esta verificação.
+    public function checkWeeklyUsage(): void
+    {
+        if (! $this->isConfigured()) {
+            return;
+        }
+
+        $key = $this->usageCacheKey().':weekly';
+        if ((int) Setting::get($key, '0') > now()->subWeek()->timestamp) {
+            return;
+        }
+
+        $usage = $this->storageUsage();
+        if (isset($usage['erro'])) {
+            Log::warning('Consulta semanal de espaço no R2 falhou.');
+
+            return;
+        }
+
+        if ($usage['warning'] && ! app(TelegramNotifier::class)->notifyR2Usage($usage['bytes'])) {
+            Log::warning('Aviso de uso do R2 não entregue. Nova tentativa no próximo ciclo.');
+
+            return;
+        }
+
+        Setting::set($key, (string) now()->timestamp);
+        if ($usage['warning']) {
+            AuditLog::record('backup.storage_warning', 'Telegram avisado sobre consumo de '.self::ALERT_PERCENT.'% ou mais da referência de 10 GB no R2.');
         }
     }
 
     public function cachedUsage(): ?array
     {
-        return Cache::get($this->usageCacheKey());
+        $usage = Cache::get($this->usageCacheKey());
+        if ($usage !== null) {
+            $usage['warning'] = self::atAlertLevel($usage['bytes']);
+        }
+
+        return $usage;
     }
 
     private function usageCacheKey(): string

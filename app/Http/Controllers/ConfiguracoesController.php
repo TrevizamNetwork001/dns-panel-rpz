@@ -48,7 +48,7 @@ class ConfiguracoesController extends Controller
                 'has_password' => Setting::getEncrypted('anatel_imap_password') !== null,
             ],
             'r2' => $r2->config(),
-            'r2Usage' => $r2->cachedUsage(),
+            'r2Usage' => $request->session()->get('r2_usage') ?? $r2->cachedUsage(),
             'limpeza' => $limpeza->config() + ['candidatos' => $limpeza->inativosQuery()->count()],
             'ultimoBackup' => $ultimoBackup,
             'geral' => [
@@ -186,7 +186,7 @@ class ConfiguracoesController extends Controller
 
         AuditLog::record('configuracoes.r2_atualizado', 'Configuração de backup externo (R2) atualizada');
 
-        return back()->with('status', 'Configuração salva.');
+        return $this->backupTab()->with('status', 'Configuração salva.');
     }
 
     public function updateLimpezaServidores(Request $request): RedirectResponse
@@ -206,11 +206,16 @@ class ConfiguracoesController extends Controller
         return back()->with('status', 'Configuração salva.');
     }
 
+    private function backupTab(): RedirectResponse
+    {
+        return redirect()->route('configuracoes.index', ['aba' => 'backup', 'expandir' => 'r2']);
+    }
+
     public function testR2(R2BackupUploader $r2): RedirectResponse
     {
         $erro = $r2->sendTest();
 
-        return back()->with($erro === null ? 'status' : 'error', $erro === null
+        return $this->backupTab()->with($erro === null ? 'status' : 'error', $erro === null
             ? 'Comunicação com o R2 OK — escrita, leitura e exclusão confirmadas. Arquivo de teste removido.'
             : $erro);
     }
@@ -219,7 +224,7 @@ class ConfiguracoesController extends Controller
     {
         $usage = $r2->storageUsage();
 
-        return redirect()->to(route('configuracoes.index', ['aba' => 'backup']))
+        return $this->backupTab()
             ->with($usage['erro'] === null ? 'r2_usage' : 'error', $usage['erro'] ?? $usage);
     }
 
@@ -228,7 +233,7 @@ class ConfiguracoesController extends Controller
         RunDatabaseBackup::dispatch();
         AuditLog::record('backup.manual_triggered', 'Backup manual disparado pela tela de Configurações');
 
-        return back()->with('status', 'Backup enfileirado. Acompanhe a conclusão nos eventos de backup e na auditoria.');
+        return $this->backupTab()->with('status', 'Backup enfileirado. Acompanhe a conclusão nos eventos de backup e na auditoria.');
     }
 
 }

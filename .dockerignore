@@ -20,6 +20,7 @@ compose*.yml
 **/*.sqlite*
 **/*.bak
 **/*.bak.gz
+**/*.bak.xz
 **/*.sql
 **/*.sql.gz
 **/*.db

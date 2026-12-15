@@ -314,12 +314,12 @@ Ofícios com muitas páginas (170+) podem levar 1-2min pra extrair — se passar
    ```bash
    docker compose exec backup ls -la /backups
    ```
-3. Para `.bak.gz`, descompacte primeiro em um arquivo separado e confirme a integridade (substitua a data/hora pelo arquivo escolhido):
+3. Para `.bak.xz`, descompacte primeiro em um arquivo separado e confirme a integridade (substitua a data/hora pelo arquivo escolhido):
    ```bash
-   docker compose exec app sh -c 'gzip -dc /backups/database.sqlite.auto-AAAAMMDD-HHMMSS.bak.gz > /backups/database.sqlite.auto-AAAAMMDD-HHMMSS.bak'
+   docker compose exec app sh -c 'xz -dc /backups/database.sqlite.auto-AAAAMMDD-HHMMSS.bak.xz > /backups/database.sqlite.auto-AAAAMMDD-HHMMSS.bak'
    docker compose exec app sqlite3 /backups/database.sqlite.auto-AAAAMMDD-HHMMSS.bak 'PRAGMA integrity_check;'
    ```
-   Prossiga somente se retornar `ok`. Backups antigos `.bak` já estão descompactados. Restaurar o arquivo validado:
+   Prossiga somente se retornar `ok`. Use `gzip -dc` para cópias `.bak.gz`. Backups antigos `.bak` já estão descompactados. Restaurar o arquivo validado:
    ```bash
    docker compose stop app queue scheduler external-sync backup   # evita escrita durante a restauracao
    docker run --rm -v dns-panel-rpz-data:/data -v dns-panel-rpz-backups:/backups alpine \
@@ -335,8 +335,8 @@ Ofícios com muitas páginas (170+) podem levar 1-2min pra extrair — se passar
 
 Se o servidor inteiro se perdeu (não é só o banco — disco morto, VPS apagada) e o backup externo pro Cloudflare R2 estava ativo (`/configuracoes` → aba Backup), o backup mais recente está lá fora, independente do que aconteceu aqui.
 
-1. No servidor novo, depois de reinstalado o painel (ver `README.md`), baixe o backup mais recente do bucket. Mais simples com o `rclone` ou o AWS CLI configurado pro endpoint R2 (`https://<account_id>.r2.cloudflarestorage.com`, região `auto`), ou direto pela UI do R2 no dashboard da Cloudflare (Armazenamento de objetos → bucket → baixar o `.bak.gz` mais recente em `backups/`; os `.bak` antigos também são válidos).
-2. Se o arquivo for `.bak.gz`, descompacte primeiro: `gzip -dk database.sqlite.auto-AAAAMMDD-HHMMSS.bak.gz`. Confira `sqlite3 database.sqlite.auto-AAAAMMDD-HHMMSS.bak 'PRAGMA integrity_check;'` em um ambiente com SQLite; prossiga somente com `ok`. Copie o arquivo descompactado pro volume `dns-panel-rpz-data` como `database.sqlite`:
+1. No servidor novo, depois de reinstalado o painel (ver `README.md`), baixe o backup mais recente do bucket. Mais simples com o `rclone` ou o AWS CLI configurado pro endpoint R2 (`https://<account_id>.r2.cloudflarestorage.com`, região `auto`), ou direto pela UI do R2 no dashboard da Cloudflare (Armazenamento de objetos → bucket → baixar o `.bak.xz` mais recente em `backups/`; os `.bak` antigos também são válidos).
+2. Use `xz -dk database.sqlite.auto-AAAAMMDD-HHMMSS.bak.xz` para XZ. Para arquivos antigos, use `gzip -dk database.sqlite.auto-AAAAMMDD-HHMMSS.bak.gz`. Confira `sqlite3 database.sqlite.auto-AAAAMMDD-HHMMSS.bak 'PRAGMA integrity_check;'` em um ambiente com SQLite; prossiga somente com `ok`. Copie o arquivo descompactado pro volume `dns-panel-rpz-data` como `database.sqlite`:
    ```bash
    docker compose stop app queue scheduler external-sync backup
    docker run --rm -v dns-panel-rpz-data:/data -v "$(pwd)":/restore alpine \
@@ -444,9 +444,9 @@ Depois de qualquer reversão de código: `docker compose exec app php artisan mi
 
 ## Backup semanal comprimido (02/10/2026)
 
-O serviço `backup` consulta a cada hora o último sucesso registrado e executa somente após sete dias. `php artisan backup:run` força um backup manual; `--scheduled` respeita o prazo. O arquivo gerado é `.bak.gz`, com gzip validado antes do envio. A retenção local continua em 14 dias.
+O serviço `backup` consulta a cada hora o último sucesso registrado e executa somente após sete dias. `php artisan backup:run` força um backup manual; `--scheduled` respeita o prazo. O arquivo gerado é `.bak.xz`, com XZ validado antes do envio. A retenção local continua em 14 dias.
 
-No R2, um envio confirmado dispara a limpeza: dez ou mais backups são reduzidos aos cinco mais recentes. A retenção por idade também preserva cinco. Arquivos `.bak` antigos continuam válidos e contam na regra. Outros arquivos não são removidos. A consulta na aba Backup informa uso de todo o bucket e a margem estimada até 10 GB, com aviso a partir de 8 GB; não inclui outros buckets nem calcula faturamento mensal.
+No R2, um envio confirmado dispara a limpeza: dez ou mais backups são reduzidos aos cinco mais recentes. A retenção por idade também preserva cinco. Arquivos `.bak` antigos continuam válidos e contam na regra. Outros arquivos não são removidos. A consulta na aba Backup informa uso de todo o bucket e a margem estimada até 10 GB, com alerta semanal pelo Telegram a partir de 7 GB (70%). A estimativa não inclui outros buckets nem calcula faturamento mensal.
 
 O teste de conexão escreve, lê, exclui e verifica a exclusão de um objeto temporário. Remove também o antigo `backups/teste-conexao.txt`.
 

@@ -1,5 +1,6 @@
 """Validate a backup made ONLY from a disposable SQLite copy. No live mounts."""
 import gzip
+import lzma
 import hashlib
 import json
 from pathlib import Path
@@ -24,7 +25,8 @@ if __name__ == '__main__':
         raise SystemExit('Only disposable laboratory paths are accepted')
     with tempfile.TemporaryDirectory(prefix='rpz-restore-', dir='/audit') as directory:
         restored = Path(directory) / 'restored.sqlite'
-        with gzip.open(backup, 'rb') as compressed, restored.open('wb') as output:
+        open_backup = lzma.open if backup.suffix == '.xz' else gzip.open
+        with open_backup(backup, 'rb') as compressed, restored.open('wb') as output:
             shutil.copyfileobj(compressed, output)
         with sqlite3.connect(f'file:{source}?mode=ro', uri=True) as original, \
                 sqlite3.connect(f'file:{restored}?mode=ro', uri=True) as recovery:

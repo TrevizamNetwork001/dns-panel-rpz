@@ -23,6 +23,16 @@
             <section class="settings-section settings-installation">
                 <div class="settings-heading"><h2>Instalação</h2><a class="inline-link" href="{{ route('seguranca.index') }}">Ver segurança</a></div>
                 @include('configuracoes.partials.health')
+                @if ($r2Usage)
+                    <div class="settings-health r2-overview {{ $r2Usage['warning'] ? 'is-warning' : '' }}">
+                        <div class="settings-health-heading">
+                            <strong><i aria-hidden="true"></i>{{ $r2Usage['warning'] ? 'Alerta de uso no R2' : 'Espaço no R2' }}</strong>
+                            <a class="inline-link" href="{{ route('configuracoes.index', ['aba' => 'backup', 'expandir' => 'r2']) }}#r2-usage">Ver detalhes</a>
+                        </div>
+                        <p>{{ number_format(100 * $r2Usage['bytes'] / \App\Services\R2BackupUploader::REFERENCE_BYTES, 2, ',', '.') }}% de 10 GB usados · Alerta a partir de {{ \App\Services\R2BackupUploader::ALERT_PERCENT }}%</p>
+                        <time datetime="{{ $r2Usage['checked_at'] }}">Última consulta em {{ \Carbon\Carbon::parse($r2Usage['checked_at'])->timezone(config('app.timezone'))->format('d/m/Y H:i') }}</time>
+                    </div>
+                @endif
                 <dl class="settings-inventory">
                     <div><dt>Nome da aplicação</dt><dd>{{ $geral['nome'] }}</dd></div>
                     <div><dt>Endereço público</dt><dd class="settings-mono"><a class="inline-link" href="{{ $geral['url'] }}" target="_blank" rel="noopener">{{ $geral['url'] }}</a></dd></div>
@@ -253,15 +263,17 @@
         </div>
 
         <div id="settings-panel-backup" role="tabpanel" aria-labelledby="settings-tab-backup" data-settings-panel="backup" hidden>
-            <details class="settings-section settings-fold" @if($errors->hasAny(['account_id', 'bucket', 'access_key_id', 'secret_access_key', 'keep_days'])) open @endif>
+            <details class="settings-section settings-fold" {{ request()->query('expandir') === 'r2' || $errors->hasAny(['account_id', 'bucket', 'access_key_id', 'secret_access_key', 'keep_days']) ? 'open' : '' }}>
                 <summary class="settings-heading">
-                    <div><h2>Backup externo (Cloudflare R2)</h2><p>Backup semanal do SQLite comprimido em .bak.gz</p></div>
+                    <div><h2>Backup externo (Cloudflare R2)</h2><p>Backup semanal do banco de dados SQLite (.bak.xz)</p></div>
                     <span class="settings-status {{ $r2['ativo'] ? 'is-enabled' : '' }}">{{ $r2['ativo'] ? 'Ativo' : 'Inativo' }}</span>
                 </summary>
-                <p class="settings-copy">Salva uma cópia comprimida do <strong>banco SQLite</strong>. O envio ao R2 depende de credenciais válidas.</p>
                 @if($r2['ativo'] && (!$r2['access_key_id'] || !$r2['secret_access_key']))<p class="settings-note">Preencha credenciais R2 válidas para retomar o envio externo. As credenciais antigas foram preservadas para recuperação.</p>@endif
 
-                <p class="settings-callout"><strong>Escopo do backup:</strong> banco de dados, com retenção local de 14 dias. Arquivos enviados e configurações do servidor não estão incluídos.</p>
+                <p class="settings-callout"><strong>O que o backup inclui</strong><br>
+                    O banco SQLite contém empresas, usuários, servidores, fontes, domínios e vínculos. A cópia local fica disponível por 14 dias.
+                    Arquivos enviados, código, <code>.env</code>, certificados e configurações do servidor precisam de uma cópia separada.
+                </p>
                 <form id="settings-r2-save" class="settings-form" action="{{ route('configuracoes.r2.update') }}" method="POST">
                     @csrf
                     @method('PUT')
@@ -310,23 +322,7 @@
                         <button type="submit" class="button button-secondary" onclick="return confirm('Rodar o backup agora? Pode levar alguns segundos.')">Fazer backup agora</button>
                     </form>
                 </div>
-                <div class="settings-help">
-                    <h3>Espaço no R2</h3>
-                    <form action="{{ route('configuracoes.r2.storage') }}" method="POST">
-                        @csrf
-                        <button type="submit" class="button button-secondary">Consultar espaço via API</button>
-                    </form>
-                    @if ($r2Usage)
-                        @php($usage = $r2Usage)
-                        @if ($usage['warning'])
-                            <p role="alert" class="alert alert-warning"><strong>Atenção: o bucket atingiu 80% ou mais da referência de 10 GB.</strong> Confira o consumo antes dos próximos backups.</p>
-                        @endif
-                        <p><strong>Usado no bucket:</strong> {{ number_format($usage['bytes'] / 1000000000, 3, ',', '.') }} GB · {{ $usage['objects'] }} arquivos.</p>
-                        <p><strong>Margem estimada até 10 GB:</strong> {{ number_format($usage['free_tier_remaining_bytes'] / 1000000000, 3, ',', '.') }} GB.</p>
-                        <p class="settings-note">Consultado em {{ \Carbon\Carbon::parse($usage['checked_at'])->timezone(config('app.timezone'))->format('d/m/Y H:i') }}.</p>
-                    @endif
-                    <p class="settings-note">O R2 não tem capacidade fixa. A franquia Standard é de 10 GB-mês por conta. A estimativa considera apenas este bucket, sem outros buckets nem a média de uso do mês; não representa saldo de cobrança.</p>
-                </div>
+                @include('configuracoes.partials.r2-usage')
                 <details class="settings-help">
                     <summary>Como gerar o Access Key / Secret no Cloudflare</summary>
                     <p>No dashboard da Cloudflare: <strong>Armazenamento de objetos R2 → Gerenciar tokens de API → Create API Token</strong>. Escolha <strong>"Object Read &amp; Write"</strong> escopado só pro bucket deste backup (não "Admin Read &amp; Write" da conta toda). O Secret Access Key só aparece uma vez na criação — copie na hora.</p>
