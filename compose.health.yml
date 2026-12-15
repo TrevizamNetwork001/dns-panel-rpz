@@ -1,0 +1,7 @@
+# Optional override for the recovered deployment with an older, read-only app image.
+# Append to the full existing Compose file list. New installs build these files directly.
+services:
+  app:
+    volumes:
+      - ./app/Console/Commands/HealthCheck.php:/var/www/html/app/Console/Commands/HealthCheck.php:ro
+      - ./app/Services/TelegramNotifier.php:/var/www/html/app/Services/TelegramNotifier.php:ro

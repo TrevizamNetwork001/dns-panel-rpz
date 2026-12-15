@@ -93,6 +93,14 @@ docker compose --env-file .env.install -f compose.install.yml exec -T app php ar
 
 O comando `--check` verifica os sete serviços internos, a saúde de app/web e as respostas HTTP/HTTPS do painel. Não altera usuários nem reinstala o sistema.
 
+### Avisos de saúde
+
+O agendador da instalação HTTPS executa `health:check` a cada 30 minutos. Ele consulta a partição de `/data`, o endereço `/up` do próprio painel e o certificado público retornado pelo HTTPS. O limiar do disco é 85% e o de validade do certificado é 14 dias. A chave privada do Caddy permanece fora do PHP.
+
+Para receber mensagens, configure o Telegram nas integrações do painel. O alerta de disco e o aviso de recuperação mostram o percentual ocupado, o espaço livre em GiB, o total e o limite. Uma recuperação é anunciada apenas na primeira verificação bem-sucedida após uma falha. As demais ficam registradas na auditoria.
+
+O modo `--local-only` desativa a verificação agendada em instalações novas. Em instalações anteriores, adicione `HEALTH_SCHEDULE_ENABLED=true`, `HEALTH_DISK_PATH=/data` e `HEALTH_CERT_PATH=https` ao arquivo `.env.install` após configurar o HTTPS, se não houver outro agendador de saúde. Reexecute o instalador para aplicar. Ambientes com timer systemd devem manter o agendamento interno desabilitado.
+
 ### Histórico RPZ e manutenção
 
 Uma instalação nova usa os arquivos estáticos publicados, com fallback dinâmico. A cada 24 horas o serviço `rpz-retention` verifica os hashes atuais, compacta versões substituídas com mais de 24 horas e remove histórico vencido após 14 dias. A versão atual e as dez publicações mais recentes de cada zona ficam em formato original. O serviço começa com o painel e aceita uma base vazia.

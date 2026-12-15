@@ -127,6 +127,7 @@ if [[ ! -f $rpz_env_file ]]; then
             RPZ_PANEL_DOMAIN=*) printf 'RPZ_PANEL_DOMAIN=%s\n' "$RPZ_PANEL_DOMAIN" ;;
             RPZ_FEED_DOMAIN=*) printf 'RPZ_FEED_DOMAIN=%s\n' "$RPZ_FEED_DOMAIN" ;;
             RPZ_ACME_EMAIL=*) printf 'RPZ_ACME_EMAIL=%s\n' "$RPZ_ACME_EMAIL" ;;
+            HEALTH_SCHEDULE_ENABLED=*) if (( rpz_local_only )); then echo 'HEALTH_SCHEDULE_ENABLED=false'; else echo "$rpz_line"; fi ;;
             APP_URL=*) printf 'APP_URL=https://%s\n' "$RPZ_PANEL_DOMAIN" ;;
             RPZ_FEED_BASE_URL=*) printf 'RPZ_FEED_BASE_URL=https://%s\n' "$RPZ_FEED_DOMAIN" ;;
             *) printf '%s\n' "$rpz_line" ;;

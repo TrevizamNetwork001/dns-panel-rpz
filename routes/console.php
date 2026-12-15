@@ -8,6 +8,10 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+if (config('health.scheduled')) {
+    Schedule::command('health:check')->everyThirtyMinutes()->withoutOverlapping(10);
+}
+
 Schedule::command('servidores:limpar-inativos')
     ->dailyAt('03:30')->withoutOverlapping(60);
 

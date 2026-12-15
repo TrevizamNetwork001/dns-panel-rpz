@@ -124,7 +124,15 @@ class EcosystemCorrectionsTest extends TestCase
         config(['health.certificate_path' => $path, 'health.disk_path' => sys_get_temp_dir(), 'health.url' => 'https://rpz.example.test/up']);
         Http::fake(['*' => Http::response('ok')]);
         try {
+            config(['services.telegram.bot_token' => 'fake-token', 'services.telegram.cadastros_chat_id' => 'fake-chat']);
+            DB::table('audit_logs')->insert(['action' => 'health.disk_low', 'description' => 'Disco cheio', 'created_at' => now()]);
             $this->artisan('health:check')->assertSuccessful();
+            $this->artisan('health:check')->assertSuccessful();
+            Http::assertSent(fn ($request) => str_contains($request->url(), 'api.telegram.org')
+                && str_contains($request['text'], 'DNS Panel RPZ recuperado')
+                && preg_match('/Disco em [0-9]+,[0-9]% de uso.*GiB livres de .*GiB.*85%/', $request['text'])
+                && str_contains($request['text'], 'Certificado e site OK.'));
+            Http::assertSentCount(3); // Duas consultas ao site e um único aviso de recuperação.
             $this->assertDatabaseHas('audit_logs', ['action' => 'health.ok']);
             Http::assertSent(fn ($request) => $request->url() === 'https://rpz.example.test/up');
         } finally {

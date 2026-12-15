@@ -23,11 +23,11 @@ class HealthCheck extends Command
 
     public function handle(TelegramNotifier $telegram): int
     {
-        $problemas = [];
-
-        $problemas = array_merge($problemas, $this->checkDisk());
-        $problemas = array_merge($problemas, $this->checkCert());
+        [$disk, $problemas] = $this->checkDisk();
         $problemas = array_merge($problemas, $this->checkSiteUp());
+        if (config('health.certificate_path') !== 'https') {
+            $problemas = array_merge($problemas, $this->checkCert());
+        }
 
         if (empty($problemas)) {
             $ultimaAcao = AuditLog::where('action', 'like', 'health.%')
@@ -38,16 +38,16 @@ class HealthCheck extends Command
                 'user_id' => null,
                 'empresa_id' => null,
                 'action' => 'health.ok',
-                'description' => 'Healthcheck: disco, certificado e site OK',
+                'description' => $disk.' Certificado e site OK.',
                 'ip_address' => null,
                 'created_at' => now(),
             ]);
-            $this->info('Tudo OK: disco, certificado e site.');
+            $this->info($disk.' Certificado e site OK.');
 
             // Só avisa recuperação se o healthcheck anterior tinha detectado problema;
             // silencioso nas execuções normais pra não gerar ruído a cada 30min.
             if ($ultimaAcao !== null && $ultimaAcao !== 'health.ok') {
-                $telegram->notifyHealthRecovered();
+                $telegram->notifyHealthRecovered($disk);
             }
 
             return self::SUCCESS;
@@ -72,6 +72,7 @@ class HealthCheck extends Command
         return self::FAILURE;
     }
 
+    /** @return array{string, list<array{action: string, description: string}>} */
     private function checkDisk(): array
     {
         $path = config('health.disk_path', '/');
@@ -79,19 +80,22 @@ class HealthCheck extends Command
         $free = @disk_free_space($path);
 
         if ($total === false || $total <= 0 || $free === false) {
-            return [['action' => 'health.disk_unreadable', 'description' => 'Não foi possível consultar o espaço em disco.']];
+            return ['', [['action' => 'health.disk_unreadable', 'description' => 'Não foi possível consultar o espaço em disco.']]];
         }
 
         $usedPercent = round((1 - $free / $total) * 100, 1);
 
-        if ($usedPercent >= self::DISK_WARNING_PERCENT) {
-            return [[
-                'action' => 'health.disk_low',
-                'description' => "Disco do servidor em {$usedPercent}% de uso (limite de alerta: ".self::DISK_WARNING_PERCENT.'%)',
-            ]];
-        }
+        $summary = sprintf(
+            'Disco em %s%% de uso. %s GiB livres de %s GiB. Alerta a partir de %d%%.',
+            number_format($usedPercent, 1, ',', '.'),
+            number_format($free / 1073741824, 1, ',', '.'),
+            number_format($total / 1073741824, 1, ',', '.'),
+            self::DISK_WARNING_PERCENT,
+        );
 
-        return [];
+        return [$summary, $usedPercent >= self::DISK_WARNING_PERCENT
+            ? [['action' => 'health.disk_low', 'description' => $summary]]
+            : []];
     }
 
     private function checkCert(): array
@@ -104,7 +108,12 @@ class HealthCheck extends Command
             ]];
         }
 
-        $cert = @openssl_x509_parse(file_get_contents($path));
+        return $this->checkCertificateContents((string) file_get_contents($path));
+    }
+
+    private function checkCertificateContents(string $pem): array
+    {
+        $cert = @openssl_x509_parse($pem);
 
         if (! $cert || empty($cert['validTo_time_t'])) {
             return [[
@@ -129,7 +138,12 @@ class HealthCheck extends Command
     {
         $url = config('health.url', self::HEALTH_URL);
         try {
-            $response = Http::connectTimeout(5)->timeout(10)->get($url);
+            $remoteCertificate = config('health.certificate_path') === 'https';
+            $request = Http::connectTimeout(5)->timeout(10);
+            if ($remoteCertificate) {
+                $request->withOptions(['curl' => [CURLOPT_CERTINFO => true], 'allow_redirects' => false]);
+            }
+            $response = $request->get($url);
         } catch (\Throwable $e) {
             return [[
                 'action' => 'health.site_down',
@@ -142,6 +156,10 @@ class HealthCheck extends Command
                 'action' => 'health.site_down',
                 'description' => 'O painel respondeu à verificação com status '.$response->status().'.',
             ]];
+        }
+
+        if ($remoteCertificate) {
+            return $this->checkCertificateContents($response->handlerStats()['certinfo'][0]['Cert'] ?? '');
         }
 
         return [];

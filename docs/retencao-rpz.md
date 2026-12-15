@@ -111,3 +111,12 @@ Quando houver cache antigo dispensável, executar `docker buildx prune --filter 
 ### Segunda passagem no cache Docker
 
 Após remover as imagens de teste, outra passagem do BuildKit com filtro de 24 horas recuperou 4,438 GB (4,13 GiB medidos no disco). O painel passou de 57,4% para 53,2%, com 45,93 GiB livres. O ganho acumulado desde o alerta chegou a 31,19 GiB. Nenhum arquivo RPZ adicional foi excluído. Uma amostra de seis arquivos compactada em memória com gzip nível 1 reduziu o tamanho em 79,1%. A compactação só foi ativada em uma etapa posterior.
+
+
+## Aviso de recuperação e implantação
+
+No ambiente recuperado, o timer systemd existente continua executando o comando de saúde a cada 30 minutos. O aviso agora inclui uso, espaço livre, capacidade e limite do disco. O teste de entrega usa Telegram simulado. Nenhum aviso retroativo é enviado.
+
+O arquivo opcional `compose.health.yml` monta os dois arquivos PHP atualizados na imagem antiga. Para manter a atualização em futuras recriações da VM recuperada, use a lista completa de arquivos Compose do serviço em produção, incluindo esse arquivo por último. Verifique a imagem, os volumes e as variáveis antes de recriar o serviço app. Recarregue o Nginx após a troca do contêiner PHP. Instalações novas recebem o código diretamente na imagem e dispensam esse arquivo.
+
+A instalação limpa pelo script baixado do GitHub foi validada em 15/12/2026, em modo local, com volumes isolados. A configuração gerada permaneceu com permissão 0600. A imagem garante leitura da configuração do PHP e do Nginx, inclusive quando o checkout foi feito com permissões restritas.
