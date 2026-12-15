@@ -43,3 +43,39 @@ O projeto usa Laravel 13, Blade e SQLite. A [triagem das 71 skills](skills-rpz.m
 - A validação HTTP isolada cobriu 13 telas administrativas, nove variações de filtros, duas verificações após recuperação e dois acessos de cliente. As 26 respostas retornaram HTTP 200.
 - Na implantação, os arquivos alterados foram conferidos por SHA-256. O serviço app ficou saudável, a configuração do Nginx passou na validação e as verificações de /up local e público e /login público retornaram HTTP 200.
 - A auditoria local do Composer identificou avisos em oito pacotes do arquivo de versões, incluindo dependências de desenvolvimento. Essa etapa já falhava antes da revisão. Os testes direcionados foram executados separadamente. A suíte completa e a atualização das dependências ficam pendentes. Nenhuma verificação de CI foi desativada.
+
+## Ações → Ver detalhes e identificação da Botnet C2
+
+Revisão adicional de 15/12/2026 a partir de `813e1ec`. O tempo de abertura vinha principalmente dos dois agrupamentos diários de domínios. O menu e o nome do servidor levam à mesma página.
+
+A rota continua autorizando o acesso antes da consulta. O histórico mantém a janela de até 30 dias, respeita a criação do servidor e o momento do vínculo e retorna até 80 eventos, dos quais cinco aparecem na prévia. Quando já existem 80 eventos de consulta, publicação ou notificação, as mudanças de listas anteriores ao dia do 80º evento não podem entrar no resultado. A consulta inclui o dia inteiro do corte para manter os totais corretos. O Admin também dispensa a consulta de listas disponíveis usada pelo formulário de cliente.
+
+A migração `2026_12_15_130000_index_endpoint_history` cria dois índices de domínios por lista e data e um índice de auditoria por destino. A cópia SQLite testada passou a usar cerca de 70 MiB adicionais. Esses índices também têm custo de manutenção em gravações. A migração não remove dados nem altera vínculos.
+
+### Comparação
+
+Uma cópia temporária do SQLite com 1.138.969 domínios foi aberta em contêiner sem rede. Para cada versão, foi feita uma chamada ao controlador com renderização Blade para cada um dos oito servidores. Os dados de cada histórico foram comparados no próprio contêiner. Nenhum conteúdo de cliente foi incluído no relatório.
+
+| Mesmo conjunto de oito servidores | Mediana | Maior tempo |
+|---|---:|---:|
+| Antes | 2.032 ms | 2.427 ms |
+| Apenas índices | 757 ms | 919 ms |
+| Índices e cálculo limitado aos dias relevantes | 89 ms | 282 ms |
+
+Os 640 eventos retornados permaneceram idênticos, inclusive na ordenação. Cada mediana compara servidores distintos em uma execução por cenário. Não representa um SLA nem inclui rede, autenticação HTTP ou pintura no navegador. A migração e sua reversão foram ensaiadas em outra cópia e a verificação de integridade passou.
+
+### Atualização e verificação
+
+Em nova instalação, a migração faz parte do procedimento normal. Ao atualizar, mantenha um backup verificado e execute a migração da aplicação em período de baixa escrita. Na cópia de teste a construção dos índices levou cerca de quatro segundos. Na VM a migração levou 11 segundos. O backup anterior foi verificado e o SQLite retornou ok após a migração. Durante essa etapa o SQLite pode atrasar gravações. Para aplicar apenas esta revisão, use o comando abaixo na versão atualizada do serviço app.
+
+```sh
+php artisan migrate --path=database/migrations/2026_12_15_130000_index_endpoint_history.php --force
+```
+
+Confira o histórico recente e completo de um servidor com muitas listas. Para reverter o código, a versão anterior funciona com os novos índices. Se também for necessário removê-los, confirme primeiro que a migração é a última do lote mais recente e execute a reversão restrita ao mesmo arquivo.
+
+Os testes direcionados passaram em SQLite isolado, com 152 testes e 1.240 asserções, incluindo o corte no meio do dia, o limite por vínculo, o acesso por empresa e o rótulo em Fontes.
+
+### Botnet C2 em Fontes
+
+No Admin, a coluna Empresa · Escopo da fonte botnet.cl mostra **Catálogo · RPZ por IP**. O nome da empresa vinha do cadastro da fonte. O rótulo identifica o tipo de distribuição e não indica liberação para todas as empresas. Os vínculos e as regras de entrega continuam os mesmos.

@@ -4,7 +4,7 @@
         <small class="table-secondary-text">IPs de comando e controle · Regras RPZ por IP</small>
     </td>
     <td data-label="Tipo"><span class="status-pill is-info">Externa</span></td>
-    <td data-label="Empresa · Escopo">{{ $lista?->empresa ? $lista->empresa->nome.' · RPZ' : 'Zona dedicada' }}</td>
+    <td data-label="Empresa · Escopo"><span title="A distribuição depende dos vínculos configurados">Catálogo · RPZ por IP</span></td>
     <td data-label="Entradas ativas" class="table-mono">
         @if ($publishedAt)
             {{ number_format($ipCount, 0, ',', '.') }} IPs

@@ -73,6 +73,34 @@ class AdminEndpointStreamTest extends TestCase
         $this->assertSame('RPZ solicitada — 80 domínio(s)', $events[79]['detalhe']);
     }
 
+    public function test_event_limit_preserves_the_full_day_of_the_last_visible_batch(): void
+    {
+        $this->freezeSecond();
+        $day = today()->subDays(2);
+        $server = Servidor::factory()->create(['created_at' => $day->copy()->subDay()]);
+        $list = Lista::factory()->create();
+        $server->listas()->attach($list, ['created_at' => $day->copy()->setTime(7, 0)]);
+        foreach ([6, 8, 20] as $hour) {
+            $time = $day->copy()->setTime($hour, 0);
+            Dominio::factory()->for($list)->inativo()->create(['created_at' => $time, 'updated_at' => $time]);
+        }
+
+        // O 80º evento é ao meio-dia. Somar também às 8h, mas não antes do vínculo.
+        foreach (range(0, 79) as $minute) {
+            $server->syncLogs()->create([
+                'dominios_count' => 2,
+                'created_at' => $day->copy()->setTime(12, 0)->addMinutes($minute),
+            ]);
+        }
+
+        $response = $this->actingAs(User::factory()->admin()->create())
+            ->get(route('servidores.show', $server))->assertOk();
+        $events = collect($response->viewData('logServidor'));
+        $this->assertCount(80, $events);
+        $this->assertStringContainsString('ganhou 2 domínio(s)', $events->firstWhere('tipo', 'lista_add')['detalhe']);
+        $this->assertStringContainsString('perdeu 2 domínio(s)', $events->firstWhere('tipo', 'lista_remove')['detalhe']);
+    }
+
     public function test_client_has_recent_history_and_admin_has_no_legacy_panel(): void
     {
         $server = Servidor::factory()->create();

@@ -21,6 +21,8 @@ use Illuminate\View\View;
 
 class ServidorController extends Controller
 {
+    private const LIMITE_EVENTOS = 80;
+
     public function index(): View
     {
         $user = Auth::user();
@@ -131,7 +133,7 @@ class ServidorController extends Controller
 
         $servidor->load(['empresa', 'listas', 'allowedIps']);
 
-        $listasDisponiveis = Lista::where('status', 'active')
+        $listasDisponiveis = Auth::user()->isAdmin() ? collect() : Lista::where('status', 'active')
             ->where(function ($query) use ($servidor) {
                 $query->whereNull('empresa_id')->orWhere('empresa_id', $servidor->empresa_id);
             })
@@ -376,7 +378,7 @@ class ServidorController extends Controller
         }
         $eventos = [];
 
-        foreach ($servidor->syncLogs()->where('created_at', '>=', $desde)->orderByDesc('id')->limit(200)->get() as $log) {
+        foreach ($servidor->syncLogs()->where('created_at', '>=', $desde)->orderByDesc('id')->limit(200)->get(['created_at', 'dominios_count']) as $log) {
             $eventos[] = [
                 'timestamp' => $log->created_at,
                 'tipo' => 'sync',
@@ -399,7 +401,7 @@ class ServidorController extends Controller
         // precisar ir na Auditoria geral (RPZ-UNBOUND-LAB-1, 30/09/2026).
         $zonaRpz = RpzZone::where('zone_key', 'server:'.$servidor->id)->first();
         if ($zonaRpz !== null) {
-            foreach ($zonaRpz->versions()->whereNotNull('published_at')->where('published_at', '>=', $desde)->orderByDesc('id')->limit(50)->get() as $versao) {
+            foreach ($zonaRpz->versions()->whereNotNull('published_at')->where('published_at', '>=', $desde)->orderByDesc('id')->limit(50)->get(['published_at', 'revision', 'serial']) as $versao) {
                 $eventos[] = [
                     'timestamp' => $versao->published_at,
                     'tipo' => 'publish',
@@ -417,7 +419,7 @@ class ServidorController extends Controller
         // tecnico vira nota pequena (mesmo padrao do IP no evento de sync).
         foreach (AuditLog::where('target_type', 'servidor')->where('target_id', $servidor->id)
             ->where('action', 'like', 'rpz.notify.%')->where('created_at', '>=', $desde)
-            ->orderByDesc('id')->limit(50)->get() as $log) {
+            ->orderByDesc('id')->limit(50)->get(['created_at', 'action']) as $log) {
             [$detalhe, $nota] = match ($log->action) {
                 'rpz.notify.acknowledged' => ['Servidor avisado da atualização — confirmado', null],
                 'rpz.notify.unconfirmed' => ['Aviso enviado, sem confirmação do servidor — o sistema tenta de novo sozinho no próximo ciclo automático', null],
@@ -438,6 +440,17 @@ class ServidorController extends Controller
         $listaIds = $listas->keys();
 
         if ($listaIds->isNotEmpty()) {
+            // Eventos anteriores ao 80º já não entram no resultado. Inclua o dia
+            // inteiro do corte para preservar os totais diários de cada lista.
+            if (count($eventos) >= self::LIMITE_EVENTOS) {
+                $horarios = array_column($eventos, 'timestamp');
+                rsort($horarios);
+                $inicioDia = $horarios[self::LIMITE_EVENTOS - 1]->copy()->startOfDay();
+                if ($inicioDia->greaterThan($desde)) {
+                    $desde = $inicioDia;
+                }
+            }
+
             $adicionadosPorDiaLista = DB::table('dominios')
                 ->join('lista_servidor', function ($join) use ($servidor) {
                     $join->on('lista_servidor.lista_id', '=', 'dominios.lista_id')
@@ -490,7 +503,7 @@ class ServidorController extends Controller
 
         usort($eventos, fn ($a, $b) => $b['timestamp'] <=> $a['timestamp']);
 
-        return array_slice($eventos, 0, 80);
+        return array_slice($eventos, 0, self::LIMITE_EVENTOS);
     }
 
     private function listasParaEmpresa(?int $empresaId)

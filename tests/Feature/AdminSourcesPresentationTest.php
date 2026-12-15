@@ -13,6 +13,19 @@ class AdminSourcesPresentationTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_botnet_catalog_label_does_not_change_its_company_or_display_the_name(): void
+    {
+        $empresa = Empresa::factory()->create(['nome' => 'Empresa vinculada de teste']);
+        $source = Lista::factory()->create([
+            'empresa_id' => $empresa->id, 'nome' => 'botnet.cl — C2',
+            'origem' => 'externa', 'fonte_externa' => Lista::BOTNET_C2,
+        ]);
+
+        $this->actingAs(User::factory()->admin()->create())->get(route('listas.index'))
+            ->assertOk()->assertSeeText('Catálogo · RPZ por IP')->assertDontSeeText($empresa->nome);
+        $this->assertSame($empresa->id, $source->fresh()->empresa_id);
+    }
+
     public function test_admin_sources_show_latest_updates_first_without_sort_controls(): void
     {
         $admin = User::factory()->admin()->create();
