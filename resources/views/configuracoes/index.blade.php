@@ -22,21 +22,7 @@
         <div id="settings-panel-geral" role="tabpanel" aria-labelledby="settings-tab-geral" data-settings-panel="geral">
             <section class="settings-section settings-installation">
                 <div class="settings-heading"><h2>Instalação</h2><a class="inline-link" href="{{ route('seguranca.index') }}">Ver segurança</a></div>
-                @if ($ultimoHealthCheck?->action === 'health.ok')
-                    <div class="settings-health">
-                        <div class="settings-health-heading">
-                            <strong><i class="status-dot" aria-hidden="true"></i> Verificação normal</strong>
-                            <time datetime="{{ $ultimoHealthCheck->created_at->toAtomString() }}">{{ $ultimoHealthCheck->created_at->format('d/m/Y H:i') }}</time>
-                        </div>
-                        <ul>
-                            @foreach (preg_split('/(?<=\.)\s+/', $ultimoHealthCheck->description) as $item)
-                                <li>{{ $item }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @else
-                    @include('partials.admin-health')
-                @endif
+                @include('configuracoes.partials.health')
                 <dl class="settings-inventory">
                     <div><dt>Nome da aplicação</dt><dd>{{ $geral['nome'] }}</dd></div>
                     <div><dt>Endereço público</dt><dd class="settings-mono"><a class="inline-link" href="{{ $geral['url'] }}" target="_blank" rel="noopener">{{ $geral['url'] }}</a></dd></div>
