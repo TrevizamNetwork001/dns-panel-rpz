@@ -85,7 +85,8 @@ if [[ -n $rpz_source_dir ]]; then
 elif [[ ! -d $rpz_install_dir ]]; then
     (( ! rpz_check_only )) || fail 'Instalação não encontrada.'
     mkdir -p "$(dirname "$rpz_install_dir")"
-    git clone --depth 1 --branch "$rpz_ref" -- "$rpz_repository" "$rpz_install_dir"
+    # Only public source files need conventional read permissions. Keep 077 for generated secrets.
+    (umask 022; git clone --depth 1 --branch "$rpz_ref" -- "$rpz_repository" "$rpz_install_dir")
 fi
 [[ -f $rpz_install_dir/compose.install.yml && -f $rpz_install_dir/.env.install.example ]] || fail 'Diretório não contém a versão do painel com instalador.'
 rpz_env_file="$rpz_install_dir/.env.install"

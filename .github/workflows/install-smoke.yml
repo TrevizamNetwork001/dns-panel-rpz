@@ -47,6 +47,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Simula checkout com permissões restritas
+        run: chmod 600 docker/php.ini docker/php-fpm.conf docker/php-fpm.contabo.conf docker/nginx.conf
       - name: Instala com banco e volumes novos
         run: |
           set -euo pipefail

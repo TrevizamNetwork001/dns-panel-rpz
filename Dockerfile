@@ -29,9 +29,9 @@ RUN apk add --no-cache bind-tools su-exec openssh-client
 WORKDIR /var/www/html
 COPY --from=vendor --chown=www-data:www-data /app /var/www/html
 COPY --from=assets --chown=www-data:www-data /app/public/build /var/www/html/public/build
-COPY docker/php.ini /usr/local/etc/php/conf.d/zz-rpz.ini
-COPY docker/php-fpm.conf /usr/local/etc/php-fpm.d/zz-rpz.conf
-COPY docker/php-fpm.contabo.conf /usr/local/etc/php-fpm.d/zzzz-contabo.conf
+COPY --chmod=0644 docker/php.ini /usr/local/etc/php/conf.d/zz-rpz.ini
+COPY --chmod=0644 docker/php-fpm.conf /usr/local/etc/php-fpm.d/zz-rpz.conf
+COPY --chmod=0644 docker/php-fpm.contabo.conf /usr/local/etc/php-fpm.d/zzzz-contabo.conf
 COPY docker/init.sh /usr/local/bin/rpz-init
 COPY docker/install/init.sh /usr/local/bin/rpz-install-init
 COPY docker/backup.sh /usr/local/bin/rpz-backup
@@ -43,7 +43,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 CMD SCRIP
 CMD ["php-fpm", "-F"]
 
 FROM nginxinc/nginx-unprivileged:1.28.0-alpine AS web
-COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --chmod=0644 docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=vendor --chown=nginx:nginx /app/public /var/www/html/public
 COPY --from=assets --chown=nginx:nginx /app/public/build /var/www/html/public/build
 RUN ln -sfn ../storage/app/public /var/www/html/public/storage
