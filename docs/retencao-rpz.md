@@ -84,3 +84,7 @@ docker compose -f compose.staging.yml logs --tail 10 rpz-retention
 ```
 
 Quando houver cache antigo dispensável, executar `docker buildx prune --filter until=24h` e conferir o espaço liberado. Usar df e a medição do painel após a limpeza, pois camadas compartilhadas impedem somar os tamanhos virtuais das imagens.
+
+### Segunda passagem no cache Docker
+
+Após remover as imagens de teste, outra passagem do BuildKit com filtro de 24 horas recuperou 4,438 GB (4,13 GiB medidos no disco). O painel passou de 57,4% para 53,2%, com 45,93 GiB livres. O ganho acumulado desde o alerta chegou a 31,19 GiB. Nenhum arquivo RPZ adicional foi excluído. Uma amostra de seis arquivos compactada em memória com gzip nível 1 reduziu o tamanho em 79,1%. A compactação do histórico não foi ativada.
