@@ -2,7 +2,14 @@
 
 Histórico das mudanças por data, agrupadas por área. Consulte o histórico Git para os commits de cada alteração. Este arquivo começa em 17/09/2026; o que veio antes está no histórico do git.
 
-## 15/12/2026
+## v1.1.0 · 15/12/2026
+
+### Novidades do painel
+
+- A [Auditoria](auditoria-admin/README.md) distingue publicações e consultas RPZ, exibe a atividade recente de todas as categorias e agrupa bloqueios e desbloqueios por dia. Os totais diários do Fail2ban respeitam os filtros mesmo quando a janela de 1.000 eventos corta um dia.
+- A lista de IPs Botnet C2 é consultada a cada 40 minutos. Os intervalos das outras fontes e dos servidores DNS permanecem independentes.
+- A página **Novidades da versão** preserva o histórico de novembro e apresenta as mudanças de dezembro conforme o perfil do usuário. A página pública e o rodapé do painel leem a versão de `composer.json`.
+- A tag Git `v1.1.0` identifica o código desta versão. O [instalador](INSTALACAO-NOVA.md) continua acompanhando `master` por padrão. A versão do contrato da API é independente da versão do painel.
 
 ### Desempenho do Admin
 
