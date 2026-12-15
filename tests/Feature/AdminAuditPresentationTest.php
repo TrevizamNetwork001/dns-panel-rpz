@@ -46,32 +46,6 @@ class AdminAuditPresentationTest extends TestCase
         $this->get(route('auditoria.index', ['visao' => 'consultas', 'q' => 'União']))->assertOk()
             ->assertViewHas('totalFiltered', 2)->assertSeeText('2001:db8::72')->assertSeeText('Versão 187');
     }
-    public function test_overview_includes_active_clients_without_recent_events_and_marks_delay_after_24_hours(): void
-    {
-        $this->freezeTime();
-        $client = Empresa::factory()->create(['status' => 'active']);
-        $other = Empresa::factory()->create(['status' => 'active']);
-        $server = \App\Models\Servidor::factory()->create(['empresa_id' => $client->id]);
-        $key = 'company:'.$client->id;
-        \App\Models\RpzZone::create([
-            'zone_key' => $key, 'empresa_id' => $client->id, 'scope_type' => 'company',
-            'zone_name' => 'example.test', 'last_serial' => 1, 'revision' => 7,
-            'content_hash' => str_repeat('a', 64), 'generated_at' => now()->subDays(3),
-        ]);
-        \App\Models\ServerSyncLog::create([
-            'servidor_id' => $server->id, 'zone_key' => $key, 'revision' => 7,
-            'dominios_count' => 1, 'ip_address' => '192.0.2.1', 'created_at' => now()->subHours(24),
-        ]);
-        $this->actingAs(User::factory()->admin()->create());
-        $overview = $this->get(route('auditoria.index'))->assertOk()->viewData('overview');
-        $this->assertSame('current', $overview[$client->id]['state']);
-        $this->assertSame('inactive', $overview[$other->id]['state']);
-        $this->travel(1)->seconds();
-        $overview = $this->get(route('auditoria.index'))->assertOk()->viewData('overview');
-        $this->assertSame('late', $overview[$client->id]['state']);
-        $this->assertSame($client->id, $overview->first()['client']->id);
-    }
-
     public function test_summary_mixes_categories_and_groups_only_repeated_activity(): void
     {
         $this->freezeTime();
@@ -89,7 +63,10 @@ class AdminAuditPresentationTest extends TestCase
             AuditLog::create(compact('action', 'description') + ['created_at' => now()->subMinutes($i)]);
         }
         $this->actingAs(User::factory()->admin()->create());
-        $response = $this->get(route('auditoria.index'))->assertOk()->assertViewHas('totalFiltered', 7);
+        $response = $this->get(route('auditoria.index'))->assertOk()->assertViewHas('totalFiltered', 7)
+            ->assertDontSeeText('RPZ por cliente')->assertDontSee('audit-clients');
+        $this->assertSame(2, substr_count($response->getContent(), '<details open>'));
+        $this->assertMatchesRegularExpression('/<details class="audit-details"\s+open\s*>/', $response->getContent());
         $this->assertSame(['auth.login', 'lista.externa.sync', 'health.disk_low', 'rpz.build_failed', 'lista.externa.sync'],
             $response->viewData('visibleLogs')->pluck('action')->all());
         $this->assertSame(9, $this->get(route('auditoria.index', ['ocultar_rotina' => '0']))->assertOk()->viewData('visibleLogs')->total());

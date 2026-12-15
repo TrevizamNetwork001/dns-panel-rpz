@@ -92,25 +92,8 @@
         .admin-audit .audit-order { display: none; }
         .app-content:has(.admin-audit) .app-topbar, .app-content:has(.admin-audit) .topbar-actions { gap: 8px; }
     }
-    .admin-audit .audit-clients { margin-bottom: 14px; }
-    .admin-audit .audit-clients summary { cursor: pointer; font-size: 14px; }
-    .admin-audit .audit-clients .audit-order { margin-left: 10px; }
-    .admin-audit .audit-client-row > div:empty { display: none; }
     .admin-audit .audit-security-day > .inline-link { font-size: 12px; align-self: center; }
-    .admin-audit .audit-client-list { list-style: none; margin: 0; padding: 0; }
-    .admin-audit .audit-client-row { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 12px; align-items: center; padding: 11px 0; font-size: 12px; line-height: 1.6; }
-    .admin-audit .audit-client-row:last-child { padding-bottom: 0; }
-    .admin-audit .audit-client-row + .audit-client-row { border-top: 1px solid var(--border-soft); }
-    .admin-audit .audit-client-row > div { display: grid; min-width: 0; gap: 2px; color: var(--text-soft); overflow-wrap: anywhere; }
-    .admin-audit .audit-client-row strong { color: var(--text); font-weight: 600; }
-    .admin-audit .audit-client-row time { font-variant-numeric: tabular-nums; }
-    .admin-audit .audit-consultation.is-late { color: var(--danger); font-weight: 600; }
-    .admin-audit .audit-consultation.is-late::before { background: var(--danger); }
-    .admin-audit .audit-consultation.is-inactive::before { background: var(--text-muted); }
     .admin-audit .audit-group .audit-severity-pill { --audit-marker: var(--danger); margin-right: 6px; }
-    @media (max-width: 800px) {
-        .admin-audit .audit-client-row { grid-template-columns: 1fr; gap: 4px; }
-    }
 </style>
 <script>
     document.addEventListener('DOMContentLoaded', () => {

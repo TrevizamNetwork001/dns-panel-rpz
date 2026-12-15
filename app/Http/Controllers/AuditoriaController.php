@@ -3,8 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
-use App\Models\Empresa;
-use App\Models\RpzZone;
 use App\Models\ServerSyncLog;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -119,9 +117,6 @@ class AuditoriaController extends Controller
 
         $totalFiltered = $logs->count();
         // Uma linha por cliente no resumo, antes de paginar. Falhas e ações humanas continuam individuais.
-        $overview = $viewMode === 'resumo' && $ocultarRotina && $query === '' && $categoryFilter === 'all'
-            && $userFilter === 'all' && $bucketFilter === 'all' && $dataInicio === '' && $dataFim === ''
-            ? $this->clientOverview() : collect();
         $requestGroups = $publicationGroups = $securityDays = $activityGroups = collect();
         if (in_array($viewMode, ['resumo', 'seguranca'], true) && $ocultarRotina) {
             $securityDays = $logs->toBase()
@@ -163,8 +158,8 @@ class AuditoriaController extends Controller
 
         $visible = $visibleLogs->getCollection();
         $groups = $publicationGroups->only($visible->pluck('id')->all());
-        // A linha do tempo usa a data da publicação. O estado atual já está no quadro de clientes.
-        $groups = $groups->reject(fn ($group) => $overview->get($group->first()->empresa_id)['published'] ?? false);
+        // A consulta já tem linha própria quando há acesso registrado na seleção.
+        $groups = $groups->reject(fn ($group) => $requestGroups->has($group->first()->empresa_id));
         $included = $visible->toBase()->concat($groups->flatten(1))->unique('id');
         $rpzContext = $this->rpzContext($included);
         $summaries = [];
@@ -212,42 +207,8 @@ class AuditoriaController extends Controller
 
         return view('auditoria.index', compact(
             'visibleLogs', 'totalFiltered', 'recentCount', 'authFailureCount', 'destructiveCount',
-            'query', 'bucketFilter', 'categoryFilter', 'userFilter', 'dataInicio', 'dataFim', 'ocultarRotina', 'users', 'targetNames', 'viewMode', 'rpzContext', 'summaries', 'securityDays', 'activityGroups', 'overview'
+            'query', 'bucketFilter', 'categoryFilter', 'userFilter', 'dataInicio', 'dataFim', 'ocultarRotina', 'users', 'targetNames', 'viewMode', 'rpzContext', 'summaries', 'securityDays', 'activityGroups'
         ));
-    }
-
-    /** Estado atual independente da janela de auditoria e da página do histórico. */
-    private function clientOverview(): Collection
-    {
-        $clients = Empresa::query()->select('id', 'nome')->where('status', 'active')->orderBy('nome')->get();
-        if ($clients->isEmpty()) {
-            return collect();
-        }
-
-        $keys = $clients->map(fn ($client) => 'company:'.$client->id)->all();
-        $zones = RpzZone::with('currentVersion:id,rpz_zone_id,revision,published_at,status')
-            ->whereIn('zone_key', $keys)->get()->keyBy('zone_key');
-        $requests = $this->latestRequests($keys);
-        $cutoff = now()->startOfSecond()->subHours(24);
-
-        return $clients->toBase()->mapWithKeys(function ($client) use ($zones, $requests, $cutoff) {
-            $key = 'company:'.$client->id;
-            $zone = $zones->get($key);
-            $version = $zone?->currentVersion;
-            $published = $version && $version->rpz_zone_id == $zone->id && $version->status === 'published'
-                ? $version->revision : ($zone?->revision ?: null);
-            $at = $version?->published_at ?? $zone?->generated_at;
-            $last = $requests->get($key);
-            [$state, $status, $priority] = match (true) {
-                ! $published => ['inactive', 'Sem publicação', 3],
-                ($last?->created_at ?? $at)?->lt($cutoff) => ['late', 'Sem consulta há mais de 24 h', 0],
-                ! $last => ['waiting', 'Sem consulta registrada', 1],
-                (int) $last->revision === (int) $published && (! $at || $last->created_at->gte($at)) => ['current', 'Versão atual consultada', 2],
-                default => ['waiting', 'Aguardando atualização', 1],
-            };
-
-            return [$client->id => compact('client', 'published', 'at', 'last', 'state', 'status', 'priority')];
-        })->sortBy('priority');
     }
 
     private function latestRequests(array $keys): Collection

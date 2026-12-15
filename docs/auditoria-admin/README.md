@@ -106,13 +106,12 @@ Passaram 61 testes com 527 asserções, incluindo proteção das fontes externas
 
 ## Atividade recente e situação dos clientes
 
-No Resumo sem filtros, abra **RPZ por cliente** para ver todas as empresas ativas, inclusive as que não tiveram atividade na janela de até 1.000 eventos. O quadro começa recolhido para dar prioridade à linha do tempo. Ele compara a versão publicada com a última consulta registrada à zona empresarial, com data e IP. Consultas de servidores individuais ficam separadas. A consulta não confirma a ativação no DNS.
+O Resumo abre diretamente na atividade recente, sem quadro separado por cliente. Use os filtros de categoria, período ou busca por nome para localizar uma empresa. Grupos de atividade e detalhes dos eventos começam abertos e podem ser recolhidos. O Fail2ban mantém os totais diários compactos e o link **Ver IPs**. Os filtros permanecem recolhidos até o uso.
 
-- Acima de 24 horas desde a última consulta, a empresa aparece em vermelho no início do quadro. Na ausência de consultas, o prazo começa na publicação atual. Empresas sem versão aparecem como **Sem publicação**.
 - A linha do tempo mantém a última publicação automática de cada cliente dentro da seleção. Abra **Publicações RPZ** para examinar versões individuais.
 - O Fail2ban aparece no Resumo com os totais diários dentro da seleção. **Ver IPs** abre as ocorrências do dia. A aba **Segurança · Fail2ban** permite expandir cada dia. Uma ocorrência isolada aparece diretamente.
 - Sincronizações de fontes distintas da mesma empresa em até cinco minutos aparecem juntas. É uma aproximação porque o histórico não identifica a execução. Uma fonte repetida inicia outro grupo. Falhas de sincronização ficam separadas.
-- Alertas de disco são agrupados por dia. Os avisos de atualização sem confirmação ficam fora do Resumo padrão. Em **Pesquisar e filtrar eventos**, selecione a categoria **RPZ** para vê-los agrupados por dia, empresa, servidor e destino. Expanda o grupo para ver os horários.
+- Alertas de disco são agrupados por dia. Os avisos de atualização sem confirmação ficam fora do Resumo padrão. Em **Pesquisar e filtrar eventos**, selecione a categoria **RPZ** para vê-los agrupados por dia, empresa, servidor e destino. Os horários já aparecem no grupo aberto.
 - O resumo oculta sincronizações sem mudanças e candidatos RPZ descartados por obsolescência. Para conferir esses registros, marque **Mostrar eventos individuais, rotina e etapas técnicas**. A apresentação preserva os registros originais.
 
 Validação em SQLite com 65 testes e 559 asserções. Em Chromium, seis estados da página foram verificados em 320, 390, 768 e 1366 pixels. A alteração é exclusiva do Admin e dispensa migração.
@@ -123,4 +122,4 @@ O Resumo mostra a última consulta RPZ registrada para cada empresa dentro da se
 
 Em **Servidores**, o horário da última consulta é específico do servidor. Compare com a mesma zona e o mesmo acesso. Uma consulta repetida à mesma versão atualiza o horário sem gerar uma publicação. Um aviso sem confirmação é uma tentativa de notificar o DNS e não comprova que ele tenha consultado a lista. Para ver os avisos separadamente, marque **Mostrar eventos individuais, rotina e etapas técnicas**.
 
-Validação desta revisão em SQLite com 67 testes e 576 asserções, incluindo ordenação das consultas entre outras categorias, busca por nome e exibição dos avisos pelo filtro RPZ. Seis estados da página foram renderizados com HTTP 200.
+Validação desta revisão em SQLite com 66 testes e 574 asserções, incluindo a abertura dos dados no Resumo, ordenação das consultas entre outras categorias, busca por nome e exibição dos avisos pelo filtro RPZ. Seis estados da página foram renderizados com HTTP 200.

@@ -7,7 +7,7 @@
 @endphp
 <li class="audit-event audit-security-day audit-group" data-audit-search="{{ $terms }}">
     <time class="audit-date" datetime="{{ $log->created_at->toIso8601String() }}"><strong>{{ $log->created_at->format('H:i:s') }}</strong><span>{{ $log->created_at->format('d/m/Y') }}</span></time>
-    <details>
+    <details open>
         <summary>
             @if ($log->empresa)<strong>{{ $log->empresa->nome }}</strong>@endif
             <strong>{{ $label }}</strong>

@@ -58,9 +58,6 @@
         @endforeach
     </nav>
 
-    @if ($overview->isNotEmpty())
-        @include('auditoria.partials.clients')
-    @endif
     <details class="panel audit-filters" @if ($query !== '' || $bucketFilter !== 'all' || $categoryFilter !== 'all' || $userFilter !== 'all' || $dataInicio !== '' || $dataFim !== '' || ! $ocultarRotina) open @endif>
         <summary>Pesquisar e filtrar eventos</summary>
         <form action="{{ route('auditoria.index') }}" method="GET" class="audit-filter-form">
@@ -283,7 +280,7 @@
                                     <span class="audit-severity-pill">{{ $severity }}</span>
                                 @endif
                             </div>
-                            @if ($log->action === 'rpz.version_published' && isset($overview[$log->empresa_id]) && isset($context['revision']))
+                            @if ($log->action === 'rpz.version_published' && $viewMode === 'resumo' && $ocultarRotina && isset($context['revision']))
                                 @if ($log->user_id)<div class="audit-meta">{{ $actor }}</div>@endif
                             @elseif ($compact)
                                 <div class="audit-meta">
@@ -322,8 +319,8 @@
                                 <p class="audit-description">{{ $description }}</p>
                             @endif
                         </div>
-                        @unless ($compact || $requestedVersion !== null || ($log->action === 'rpz.version_published' && isset($overview[$log->empresa_id]) && isset($context['revision'])))
-                        <details class="audit-details">
+                        @unless ($compact || $requestedVersion !== null || ($log->action === 'rpz.version_published' && $viewMode === 'resumo' && $ocultarRotina && isset($context['revision'])))
+                        <details class="audit-details" @if ($viewMode === 'resumo' && ! in_array($log->action, ['security.ip_banned', 'security.ip_unbanned'], true)) open @endif>
                             <summary>Detalhes</summary>
                             <div class="audit-meta">
                                 @if ($client)<span>Empresa: {{ $client }}</span>@endif
