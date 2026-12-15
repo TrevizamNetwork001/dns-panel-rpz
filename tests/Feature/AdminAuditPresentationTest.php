@@ -41,17 +41,33 @@ class AdminAuditPresentationTest extends TestCase
         $this->actingAs(User::factory()->admin()->create());
         $response = $this->get(route('auditoria.index'))->assertOk()->assertViewHas('totalFiltered', 4)
             ->assertSeeTextInOrder(['Uniao Teste', 'RPZ consultada', 'Versão 187', '2001:db8::12', 'Login realizado', '2001:db8::20'])
-            ->assertDontSeeText('2001:db8::72');
+            ->assertDontSeeText('2001:db8::72')->assertSeeText('IP 2001:db8::12')->assertDontSeeText('IP da consulta');
         $this->assertSame(3, $response->viewData('visibleLogs')->total());
         $this->get(route('auditoria.index', ['visao' => 'consultas', 'q' => 'União']))->assertOk()
             ->assertViewHas('totalFiltered', 2)->assertSeeText('2001:db8::72')->assertSeeText('Versão 187');
     }
+    public function test_disk_repeats_keep_times_and_separate_changes(): void
+    {
+        $this->freezeTime();
+        foreach ([85, 85, 86, 85] as $minutes => $usage) {
+            AuditLog::create([
+                'action' => 'health.disk_low',
+                'description' => "Disco do servidor em $usage% de uso (limite de alerta: 85%)",
+                'created_at' => today()->addHours(12)->subMinutes($minutes),
+            ]);
+        }
+        $response = $this->actingAs(User::factory()->admin()->create())->get(route('auditoria.index'))->assertOk()
+            ->assertSeeTextInOrder(['4 ocorrências', '12:00:00', '11:59:00', 'Disco com 85% de uso',
+                '11:58:00', 'Disco com 86% de uso', '11:57:00', 'Disco com 85% de uso']);
+        $this->assertSame(2, substr_count($response->getContent(), 'Disco com 85% de uso'));
+    }
+
     public function test_summary_mixes_categories_and_groups_only_repeated_activity(): void
     {
         $this->freezeTime();
         foreach ([
             ['auth.login', 'Login de teste'],
-            ['lista.externa.sync', 'Lista externa "A" sincronizada: 10 ativos no feed, 1 novos, 0 desativados'],
+            ['lista.externa.sync', 'Lista externa "A" sincronizada: 1 ativos no feed, 1 novos, 1 desativados'],
             ['lista.externa.sync', 'Lista externa "B" sincronizada: 10 ativos no feed, 2 novos, 0 desativados'],
             ['lista.externa.sync', 'Lista externa "C" sincronizada: 10 ativos no feed, 0 novos, 0 desativados'],
             ['health.disk_low', 'Disco do servidor em 85% de uso (limite de alerta: 85%)'],
@@ -64,6 +80,7 @@ class AdminAuditPresentationTest extends TestCase
         }
         $this->actingAs(User::factory()->admin()->create());
         $response = $this->get(route('auditoria.index'))->assertOk()->assertViewHas('totalFiltered', 7)
+            ->assertSeeText('A · 1 novo · 1 desativado')->assertSeeText('1 ativo')->assertDontSeeText('Totais por evento')
             ->assertDontSeeText('RPZ por cliente')->assertDontSee('audit-clients');
         $this->assertSame(2, substr_count($response->getContent(), '<details open>'));
         $this->assertMatchesRegularExpression('/<details class="audit-details"\s+open\s*>/', $response->getContent());
@@ -112,9 +129,9 @@ class AdminAuditPresentationTest extends TestCase
             ]);
         }
         $this->actingAs(User::factory()->admin()->create())->get(route('auditoria.index'))->assertOk()
-            ->assertSeeText('Publicada 386 · Consultada 304')->assertSeeText(now()->subDays(17)->format('d/m/Y'));
+            ->assertSeeTextInOrder(['RPZ publicada', 'Versão 386', 'Aguardando atualização', 'Última consulta · Versão 304'])->assertSeeText(now()->subDays(17)->format('d/m/Y'));
         $this->get(route('auditoria.index', ['data_inicio' => today()->toDateString()]))->assertOk()
-            ->assertSeeText('Sem consulta registrada')->assertDontSeeText('Consultada 304');
+            ->assertSeeText('Sem consulta registrada')->assertDontSeeText('Última consulta · Versão 304');
     }
 
     public function test_recognized_admin_events_are_readable_without_duplicate_details(): void
@@ -457,7 +474,7 @@ class AdminAuditPresentationTest extends TestCase
             ->assertOk()->assertViewHas('totalFiltered', 56)->assertDontSeeText('DNS Alfa')->assertDontSeeText('Últimas versões')
             ->assertDontSeeText('Zona da empresa')
             ->assertDontSeeText('Versão 100')->assertSeeText('192.0.2.11')->assertDontSeeText('192.0.2.12')
-            ->assertSeeText('Aguardando atualização')->assertSeeText('Publicada 55 · Consultada 54');
+            ->assertSeeText('Aguardando atualização')->assertSeeTextInOrder(['RPZ publicada', 'Versão 55', 'Última consulta · Versão 54']);
         $this->assertSame(2, $response->viewData('visibleLogs')->total());
         $summaries = collect($response->viewData('summaries'))->values();
         $this->assertNull($summaries[0]['last']);
@@ -468,7 +485,7 @@ class AdminAuditPresentationTest extends TestCase
             'ip_address' => '192.0.2.13', 'dominios_count' => 1, 'created_at' => now(),
         ]);
         $this->get(route('auditoria.index'))->assertOk()->assertSeeText('Versão atual consultada')
-            ->assertSeeText('Publicada 55 · Consultada 55')->assertSeeText('192.0.2.13')
+            ->assertSeeTextInOrder(['RPZ publicada', 'Versão 55', 'Última consulta · Versão 55'])->assertSeeText('192.0.2.13')
             ->assertDontSeeText('Aguardando atualização');
         $publications = $this->get(route('auditoria.index', ['visao' => 'publicacoes']))->assertOk()
             ->assertSeeText('DNS Alfa')->assertSeeText('Versão 100');

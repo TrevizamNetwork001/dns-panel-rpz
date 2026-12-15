@@ -126,8 +126,6 @@
                 <h2>{{ ['resumo' => 'Atividade recente', 'publicacoes' => 'Versões publicadas', 'consultas' => 'Consultas à zona da empresa', 'seguranca' => 'Fail2ban'][$viewMode] }}</h2>
                 @if ($viewMode === 'seguranca' && $ocultarRotina)
                     <p class="audit-help">Bloqueios e desbloqueios por dia</p>
-                @elseif ($viewMode === 'resumo' && $ocultarRotina)
-                    <p class="audit-help">{{ $categoryFilter === "all" ? "Todas as categorias · " : "" }}Totais por evento</p>
                 @elseif (in_array($viewMode, ['publicacoes', 'consultas'], true))
                     <p class="audit-help">A consulta registra o acesso à lista. A ativação no DNS não é confirmada pelo painel.</p>
                 @endif
@@ -248,14 +246,15 @@
                             <div class="audit-content">
                                 <div class="audit-action-row">
                                     <strong class="audit-client">{{ $client }}</strong>
-                                    <span class="audit-consultation {{ $primary['consulted'] ? 'is-current' : 'is-waiting' }}">{{ $status }}</span>
+                                    <strong class="audit-action" title="{{ $log->action }}">RPZ publicada</strong>
+                                    <span class="audit-version">Versão {{ $primary['revision'] }}</span>
                                 </div>
                                 <div class="audit-meta">
-                                    <span class="audit-version">Publicada {{ $primary['revision'] }} · Consultada {{ $last['revision'] ?? '—' }}</span>
+                                    <span class="audit-consultation {{ $primary['consulted'] ? 'is-current' : 'is-waiting' }}">{{ $status }}</span>
                                 </div>
                                 @if ($last)
                                     <div class="audit-meta">
-                                        <span>Última consulta {{ $last['at']->isSameDay($primary['at']) ? '' : 'em '.$last['at']->format('d/m/Y').' ' }}às {{ $last['at']->format('H:i:s') }}</span>
+                                        <span>Última consulta · Versão {{ $last['revision'] }} {{ $last['at']->isSameDay($primary['at']) ? '' : 'em '.$last['at']->format('d/m/Y').' ' }}às {{ $last['at']->format('H:i:s') }}</span>
                                         <span>IP <bdi>{{ $last['ip'] }}</bdi></span>
                                     </div>
                                 @endif
@@ -296,7 +295,7 @@
                                     @if ($context['server'] ?? null)<strong>{{ $context['server'] }}</strong>@elseif ($viewMode === 'publicacoes' && isset($context['revision']))<strong>Zona da empresa</strong>@endif
                                     @if ($log->user_id)<span>{{ $actor }}</span>@endif
                                     @if ($download)
-                                        <span>{{ $origin ? 'IP da consulta · '.$origin : 'IP externo não registrado' }}</span>
+                                        <span>{{ $origin ? 'IP '.$origin : 'IP externo não registrado' }}</span>
                                     @elseif (isset($context['requests']))
                                         @forelse ($context['requests'] as $sync)
                                             <span>Última consulta · <bdi>{{ $sync->ip_address }}</bdi> · {{ $sync->created_at->format($sync->created_at->isSameDay($log->created_at) ? 'H:i:s' : 'd/m/Y H:i:s') }}</span>

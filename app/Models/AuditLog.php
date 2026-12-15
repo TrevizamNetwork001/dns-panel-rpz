@@ -293,9 +293,10 @@ class AuditLog extends Model
         if ($this->action === 'lista.externa.sync'
             && preg_match('/^Lista externa "(.+)" sincronizada: (\d+) ativos no feed, (\d+) novos, (\d+) desativados$/u', $text, $m)) {
             $changes = $m[3] === '0' && $m[4] === '0' ? 'Sem alterações'
-                : $number($m[3]).' novos · '.$number($m[4]).' desativados';
+                : $number($m[3]).((int) $m[3] === 1 ? ' novo' : ' novos')
+                    .' · '.$number($m[4]).((int) $m[4] === 1 ? ' desativado' : ' desativados');
 
-            return [$m[1].' · '.$changes, ['Fonte externa', $number($m[2]).' ativos']];
+            return [$m[1].' · '.$changes, ['Fonte externa', $number($m[2]).((int) $m[2] === 1 ? ' ativo' : ' ativos')]];
         }
 
         return null;

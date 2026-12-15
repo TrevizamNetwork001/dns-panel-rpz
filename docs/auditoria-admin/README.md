@@ -123,3 +123,13 @@ O Resumo mostra a última consulta RPZ registrada para cada empresa dentro da se
 Em **Servidores**, o horário da última consulta é específico do servidor. Compare com a mesma zona e o mesmo acesso. Uma consulta repetida à mesma versão atualiza o horário sem gerar uma publicação. Um aviso sem confirmação é uma tentativa de notificar o DNS e não comprova que ele tenha consultado a lista. Para ver os avisos separadamente, marque **Mostrar eventos individuais, rotina e etapas técnicas**.
 
 Validação desta revisão em SQLite com 66 testes e 574 asserções, incluindo a abertura dos dados no Resumo, ordenação das consultas entre outras categorias, busca por nome e exibição dos avisos pelo filtro RPZ. Seis estados da página foram renderizados com HTTP 200.
+
+## Leitura rápida do Resumo
+
+- A atividade recente mantém a indicação de ordem e dispensa a legenda de totais. Os indicadores continuam contando os registros antes do agrupamento.
+- A publicação empresarial mostra **RPZ publicada** e a versão. Quando a última consulta está fora da lista de acessos exibidos, a publicação pode mostrar o estado e a consulta anterior, com a respectiva versão, data, horário e IP. O horário principal da linha é o da publicação.
+- As consultas identificam o endereço com **IP**. Endereços internos do processo continuam ocultos.
+- As fontes usam o singular para um item ativo, novo ou desativado.
+- Dentro do grupo diário de disco, ocorrências consecutivas com a mesma descrição compartilham o texto e preservam todos os horários. Mudanças de percentual, limite ou espaço livre continuam em linhas separadas. A contagem e o histórico individual permanecem disponíveis.
+
+Validação em SQLite com 67 testes e 582 asserções, incluindo a sequência de uso de disco de 85%, 85%, 86% e 85%. Seis estados da Auditoria foram renderizados com HTTP 200.
