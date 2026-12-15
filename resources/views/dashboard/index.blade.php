@@ -28,6 +28,7 @@
                 <div class="metric-value">{{ number_format($totalDominiosAtivos, 0, ',', '.') }}</div>
             </div>
             <div class="metric-footer"><span><i class="status-dot" aria-hidden="true"></i> Domínios com bloqueio ativo</span></div>
+            <div class="metric-progress" aria-hidden="true"><div class="metric-progress-bar green" style="width:{{ $totalDominiosAtivos > 0 ? 100 : 0 }}%"></div></div>
         </div>
 
         <div class="metric-card">
