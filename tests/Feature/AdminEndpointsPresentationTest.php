@@ -35,7 +35,10 @@ class AdminEndpointsPresentationTest extends TestCase
             ->assertSee('Sem consulta')
             ->assertSee('Ativo no painel')
             ->assertSee('Inativo no painel')
+            ->assertSee('aria-label="Editar normal-rpz"', false)
+            ->assertDontSee('class="actions-menu-item">Editar</a>', false)
             ->assertSee('Ver detalhes')
+            ->assertSeeText('Remover')
             ->assertSee('actions-menu-item-danger');
     }
 

@@ -26,4 +26,4 @@ O ajuste de espaçamento usa a captura atualizada abaixo. Na primeira compactaç
 
 ## Espaçamento de Status e Ações
 
-A [captura atual de Endpoints](depois/02-desk-servidores.jpg) mostra as colunas Status e Ações centralizadas com 150 e 96 px de largura. Em Chromium, o intervalo entre “Normal” e o lápis passou de 182 para 51 px em 1366 px e de 308 para 51 px em 1920 px. O teste também cobriu 1024 e 1280 px e os cartões móveis em 320 e 390 px. O lápis e a opção Editar do menu abrem o mesmo formulário.
+A [captura atual de Endpoints](depois/02-desk-servidores.jpg) mostra as colunas Status e Ações centralizadas com 150 e 96 px de largura. Em Chromium, o intervalo entre “Normal” e o lápis passou de 182 para 51 px em 1366 px e de 308 para 51 px em 1920 px. O teste também cobriu 1024 e 1280 px e os cartões móveis em 320 e 390 px. Na coluna Ações, use o lápis para editar o endpoint. O menu de três pontos contém apenas Ver detalhes e Remover. A remoção continua exigindo confirmação.
