@@ -143,3 +143,13 @@ No Resumo e na aba Segurança, a linha diária do Fail2ban conta todos os bloque
 Os indicadores gerais e a listagem individual continuam limitados aos 1.000 registros mais recentes da seleção. Se o grupo da aba Segurança tiver mais ocorrências do que as exibidas, o painel informa quantas estão visíveis. Use **Ver IPs** no Resumo para restringir a busca ao dia. Se o próprio dia exceder o limite, filtre também pelo IP.
 
 Validação em SQLite com 68 testes e 594 asserções. Os testes cobrem 1.002 ocorrências no mesmo dia, exclusão de um registro do dia anterior, filtros por IP e severidade e horários únicos nos grupos de disco e fontes. Seis estados da página foram renderizados com HTTP 200.
+
+## Como investigar uma versão publicada ainda sem consulta
+
+1. Em **Publicações RPZ**, localize a versão da zona empresarial e anote o horário. Compare números de versão somente dentro da mesma zona.
+2. Em **Consultas RPZ**, filtre pela empresa. Em **Servidores**, confira cada DNS separadamente. Compare o intervalo entre os últimos acessos de cada servidor com o tempo desde a publicação. Várias versões podem sair entre duas consultas. A linha mais recente da empresa pode representar apenas um dos servidores.
+3. Se o intervalo habitual já passou, confira se a licença está ativa, se o servidor permanece ativo e se o endereço da última consulta ainda está autorizado. Procure recusas na auditoria. A ausência de recusas não garante que o pedido tenha chegado ao painel.
+4. Verifique se a versão atual pertence à zona, está publicada e, quando a entrega estática estiver habilitada, se o arquivo existe, está legível e confere com o tamanho e o SHA-256 registrados.
+5. No filtro **RPZ**, examine os avisos do servidor afetado. Um NOTIFY sem confirmação e uma consulta à lista são eventos distintos. A confirmação de um aviso não prova que o DNS carregou a zona.
+6. Se a publicação estiver íntegra e não houver acesso recente, confira no DNS do cliente os registros de atualização, o endereço configurado para a zona e eventuais erros de conexão. Evite copiar URLs com tokens para chamados ou para o GitHub. Confira também os prazos configurados de aviso e remoção por inatividade.
+7. Para confirmar a recuperação, verifique uma nova consulta do servidor esperado e a versão carregada no próprio DNS. Uma consulta de teste pelo painel pode distorcer o histórico de acessos.
