@@ -35,6 +35,9 @@
     .admin-audit .audit-event { --audit-marker: var(--text-muted); display: grid; grid-template-columns: 80px minmax(0, 1fr) auto; align-items: start; gap: 8px 14px; padding: 14px 0; border-top: 1px solid var(--border-soft); font-size: 12px; overflow-wrap: anywhere; }
     .admin-audit .audit-client { font-size: 13px; font-weight: 600; color: var(--text); }
     .admin-audit .audit-client + .audit-action { font-weight: 400; color: var(--text-soft); }
+    .admin-audit .audit-consultation { display: inline-flex; gap: 6px; align-items: center; color: var(--text-soft); }
+    .admin-audit .audit-consultation::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); flex-shrink: 0; }
+    .admin-audit .audit-consultation.is-current::before { background: var(--green, #1f9d73); }
     .admin-audit .audit-version { color: var(--cyan); font-variant-numeric: tabular-nums; }
     .admin-audit .audit-details { font-size: 12px; color: var(--text-muted); }
     .admin-audit .audit-details summary { cursor: pointer; padding: 3px 0; }

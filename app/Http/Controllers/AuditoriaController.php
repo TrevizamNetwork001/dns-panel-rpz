@@ -126,21 +126,30 @@ class AuditoriaController extends Controller
         $summaries = [];
         foreach ($groups as $id => $group) {
             $zones = [];
-            $last = null;
+            $lastByZone = [];
             foreach ($group as $publication) {
                 $context = $rpzContext[$publication->id] ?? [];
                 if (! isset($context['revision'])) {
                     continue;
                 }
                 $label = $context['server'] ?? 'Zona da empresa';
-                $zones[$context['key']] ??= ['label' => $label, 'revision' => $context['revision'], 'at' => $publication->created_at];
+                $key = $context['key'];
                 $requestLog = $context['requests']->first();
-                if ($requestLog && (! $last || $requestLog->created_at->gt($last['at']))) {
-                    $last = ['label' => $label, 'revision' => $context['revision'], 'at' => $requestLog->created_at, 'ip' => $requestLog->ip_address];
+                $zones[$key] ??= [
+                    'label' => $label, 'revision' => $context['revision'], 'at' => $publication->created_at,
+                    'consulted' => $requestLog !== null,
+                ];
+                if ($requestLog && (! isset($lastByZone[$key]) || $requestLog->created_at->gt($lastByZone[$key]['at']))) {
+                    $lastByZone[$key] = ['revision' => $context['revision'], 'at' => $requestLog->created_at, 'ip' => $requestLog->ip_address];
                 }
             }
             if ($zones) {
-                $summaries[$id] = compact('zones', 'last');
+                // Os números de versão são independentes em cada zona.
+                $companyKey = 'company:'.$group->first()->empresa_id;
+                $primaryKey = isset($zones[$companyKey]) ? $companyKey : array_key_first($zones);
+                $primary = $zones[$primaryKey];
+                $last = $lastByZone[$primaryKey] ?? null;
+                $summaries[$id] = compact('zones', 'primary', 'last');
             }
         }
         $users = User::orderBy('name')->get(['id', 'name']);

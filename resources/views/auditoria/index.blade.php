@@ -177,23 +177,27 @@
                         @php
                             $summary = $summaries[$log->id];
                             $last = $summary['last'];
-                            $terms = [$searchText, $last['ip'] ?? '', $last['revision'] ?? '', ...array_column($summary['zones'], 'label'), ...array_column($summary['zones'], 'revision')];
+                            $primary = $summary['primary'];
+                            $status = $primary['consulted'] ? 'Versão atual consultada'
+                                : ($last ? 'Aguardando consulta da nova versão' : 'Sem consulta registrada');
+                            $terms = [$searchText, $status, $last['ip'] ?? '', $last['revision'] ?? '', ...array_column($summary['zones'], 'label'), ...array_column($summary['zones'], 'revision')];
                         @endphp
                         <li class="audit-event audit-client-summary" data-audit-search="{{ mb_strtolower(implode(' ', $terms)) }}">
-                            <time class="audit-date" datetime="{{ $log->created_at->toIso8601String() }}"><strong>{{ $log->created_at->format('H:i:s') }}</strong><span>{{ $log->created_at->format('d/m/Y') }}</span></time>
+                            <time class="audit-date" datetime="{{ $primary['at']->toIso8601String() }}"><strong>{{ $primary['at']->format('H:i:s') }}</strong><span>{{ $primary['at']->format('d/m/Y') }}</span></time>
                             <div class="audit-content">
                                 <div class="audit-action-row">
                                     <strong class="audit-client">{{ $client }}</strong>
-                                    <span class="audit-action">RPZ publicada</span>
+                                    <span class="audit-consultation {{ $primary['consulted'] ? 'is-current' : 'is-waiting' }}">{{ $status }}</span>
+                                </div>
+                                <div class="audit-meta">
+                                    <span>{{ $primary['label'] }}</span>
+                                    <span class="audit-version">Publicada {{ $primary['revision'] }} · Consultada {{ $last['revision'] ?? '—' }}</span>
                                 </div>
                                 @if ($last)
                                     <div class="audit-meta">
-                                        <span>Última consulta · {{ $last['at']->format($last['at']->isSameDay($log->created_at) ? 'H:i:s' : 'd/m/Y H:i:s') }}</span>
-                                        <span>{{ $last['label'] }} · <span class="audit-version">Versão {{ $last['revision'] }}</span></span>
+                                        <span>Última consulta · {{ $last['at']->format($last['at']->isSameDay($primary['at']) ? 'H:i:s' : 'd/m/Y H:i:s') }}</span>
                                         <bdi>{{ $last['ip'] }}</bdi>
                                     </div>
-                                @else
-                                    <div class="audit-meta">Sem consulta registrada para as publicações selecionadas</div>
                                 @endif
                             </div>
                             <details class="audit-details">
