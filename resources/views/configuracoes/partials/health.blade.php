@@ -8,6 +8,7 @@
 @if ($hasDisk)
     @php
         $used = (float) str_replace(',', '.', $disk[1]);
+        $freePercent = number_format(100 - $used, 1, ',', '.');
         $warning = ! $normal || $used >= (int) $disk[4];
     @endphp
     <div class="settings-health {{ $warning ? 'is-warning' : '' }}">
@@ -18,11 +19,11 @@
             </time>
         </div>
         <div class="settings-disk-heading">
-            <span id="settings-disk-label">Uso do disco</span>
-            <strong>{{ $disk[1] }}%</strong>
+            <strong>{{ $disk[1] }}% em uso</strong>
+            <span>{{ $freePercent }}% livre</span>
         </div>
-        <div class="settings-disk-track" role="meter" aria-labelledby="settings-disk-label"
-             aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $used }}" aria-valuetext="{{ $disk[1] }}%">
+        <div class="settings-disk-track" role="meter" aria-label="Uso do disco"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $used }}" aria-valuetext="{{ $disk[1] }}% em uso, {{ $freePercent }}% livre">
             <div style="width:{{ $used }}%"></div>
         </div>
         <dl>
