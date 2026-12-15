@@ -214,7 +214,7 @@
                                 @if ($client)
                                     <strong class="audit-client">{{ $client }}</strong>
                                 @endif
-                                <strong class="audit-action{{ $compact && $log->action === 'rpz.build_failed' ? ' audit-neutral' : '' }}" title="{{ $log->action }}">{{ $actionLabel }}</strong>
+                                <strong class="audit-action{{ $log->action === 'rpz.build_failed' && str_starts_with((string) $log->description, 'Candidato ') ? ' audit-neutral' : '' }}" title="{{ $log->action }}">{{ $actionLabel }}</strong>
                                 @if (isset($context['revision']))
                                     <span class="audit-version">Versão {{ $context['revision'] }}</span>
                                 @endif
@@ -227,6 +227,9 @@
                                     @foreach ($compact[1] as $item)
                                         @if ($item !== null)<span>{{ $item }}</span>@endif
                                     @endforeach
+                                    @if ($log->action === 'unbound.release.security')
+                                        <a class="inline-link" href="{{ route('servidores.unbound-seguranca') }}">Segurança do Unbound</a>
+                                    @endif
                                 </div>
                             @elseif ($generation || $download)
                                 <div class="audit-meta">

@@ -29,6 +29,8 @@ class AdminAuditPresentationTest extends TestCase
             'rpz.notify.unconfirmed' => ['NOTIFY company:11 serial 385 para 2001:db8::11: unconfirmed (3 tentativa(s)); No matching NOTIFY response', 'Aviso de atualização sem confirmação'],
             'rpz.build_failed' => ['Candidato descartado por ficar obsoleto durante o build (server:9)', 'Nova geração solicitada'],
             'lista.externa.sync' => ['Lista externa "Ameaças Gerais" sincronizada: 125133 ativos no feed, 0 novos, 0 desativados', 'Ameaças Gerais · Sem alterações'],
+            'lista.externa.sync_falhou' => ['Sincronização da lista externa "Phishing e Golpes" falhou: feed retornou apenas 0 domínios (mínimo esperado 100) — abortando para não esvaziar a lista por engano', 'Phishing e Golpes · Sincronização interrompida'],
+            'unbound.release.security' => ['Release "release-1.26.3" do Unbound saiu e o changelog menciona CVE (aprox. 22 identificador(es)). Revise e atualize manualmente a página /unbound-seguranca se aplicável.', 'Unbound 1.26.3 · Alerta de segurança'],
         ];
         foreach ($events as $action => [$description]) {
             AuditLog::create([
@@ -41,6 +43,8 @@ class AdminAuditPresentationTest extends TestCase
             ->assertDontSee('<details class="audit-details"', false)
             ->assertDontSeeText('Sem usuário identificado')->assertDontSeeText('No matching NOTIFY response')
             ->assertSeeText('Por Operador')->assertSeeText('125.133 ativos')->assertSeeText('3 tentativas')
+            ->assertSeeText('0 domínios recebidos')->assertSeeText('Mínimo de 100')->assertSeeText('Lista anterior mantida')
+            ->assertSeeText('22 menções a CVEs nas notas da versão')->assertSee(route('servidores.unbound-seguranca'))
             ->assertSeeText('SSH')->assertSeeText('Servidor #9')->assertSeeText('Administrador');
         foreach ($events as [$original, $label]) {
             $response->assertSeeText($label)->assertDontSeeText($original);
@@ -48,6 +52,10 @@ class AdminAuditPresentationTest extends TestCase
         $this->get(route('auditoria.index', ['q' => 'operador@example.test']))->assertOk()->assertViewHas('totalFiltered', 2);
         $this->assertDatabaseCount('audit_logs', count($events));
         $this->assertNull((new AuditLog(['action' => 'rpz.build_failed', 'description' => 'Falha ao publicar']))->adminSummary(null, null));
+        $stopped = new AuditLog(['action' => 'rpz.build_failed', 'description' => 'Falha ao gerar/validar artefato RPZ (company:11): The process has been signaled with signal "9".']);
+        $this->assertSame(['Validação da RPZ interrompida', [null, 'Processo encerrado pelo sistema (sinal 9)']], $stopped->adminSummary(null, null));
+        $failure = new AuditLog(['action' => 'lista.externa.sync_falhou', 'description' => 'Sincronização da lista externa "Teste" falhou: feed respondeu com status 502']);
+        $this->assertSame(['Teste · Falha na sincronização', ['feed respondeu com status 502']], $failure->adminSummary(null, null));
         $disk = new AuditLog(['action' => 'health.disk_low', 'description' => 'Disco em 85,1% de uso. 14,6 GiB livres de 98,2 GiB. Alerta a partir de 85%.']);
         $this->assertSame('Disco com 85,1% de uso', $disk->adminSummary(null, null)[0]);
     }

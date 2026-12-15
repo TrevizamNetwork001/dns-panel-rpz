@@ -262,9 +262,33 @@ class AuditLog extends Model
                 'Destino '.$m[1], $m[2].((int) $m[2] === 1 ? ' tentativa' : ' tentativas'),
             ]];
         }
+        if ($this->action === 'rpz.build_failed'
+            && preg_match('/^Falha ao gerar\/validar artefato RPZ \((?:company|server):\d+\): The process has been signaled with signal "9"\.$/', $text)) {
+            return ['Validação da RPZ interrompida', [$zoneServer, 'Processo encerrado pelo sistema (sinal 9)']];
+        }
         if ($this->action === 'rpz.build_failed' && (str_starts_with($text, 'Candidato descartado por ficar obsoleto durante o build (')
             || str_starts_with($text, 'Candidato obsoleto no momento da publicacao ('))) {
             return ['RPZ descartada por mudança nos dados', [$zoneServer, 'Nova geração solicitada']];
+        }
+        if ($this->action === 'lista.externa.sync_falhou'
+            && preg_match('/^Sincronização da lista externa "(.+)" falhou: (.+)$/u', $text, $m)) {
+            if (preg_match('/^feed retornou apenas (\d+) domínios \(mínimo esperado (\d+)\) — abortando para não esvaziar a lista por engano$/u', $m[2], $counts)) {
+                $received = (int) $counts[1] === 1 ? '1 domínio recebido' : $number($counts[1]).' domínios recebidos';
+
+                return [$m[1].' · Sincronização interrompida', [$received, 'Mínimo de '.$number($counts[2]), 'Lista anterior mantida']];
+            }
+
+            return [$m[1].' · Falha na sincronização', [$m[2]]];
+        }
+        if ($this->action === 'unbound.release.security'
+            && preg_match('/^Release "(?:release-)?([^"]+)" do Unbound saiu e o changelog menciona CVE \(aprox\. (\d+) identificador\(es\)\)\./u', $text, $m)) {
+            $mentions = match ((int) $m[2]) {
+                0 => 'As notas mencionam CVE sem identificar o código',
+                1 => '1 menção a CVE nas notas da versão',
+                default => $number($m[2]).' menções a CVEs nas notas da versão',
+            };
+
+            return ['Unbound '.$m[1].' · Alerta de segurança', [$mentions]];
         }
         if ($this->action === 'lista.externa.sync'
             && preg_match('/^Lista externa "(.+)" sincronizada: (\d+) ativos no feed, (\d+) novos, (\d+) desativados$/u', $text, $m)) {

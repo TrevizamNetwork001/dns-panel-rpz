@@ -93,3 +93,13 @@ O resumo usa os dados já gravados e remove o painel de detalhes repetidos dos f
 O formato completo é usado quando a descrição não permite produzir um resumo seguro. A mudança é exclusiva da apresentação administrativa. Não altera bloqueios, alertas, geração de zonas, sincronização ou retenção.
 
 Validação em ambiente isolado com 55 testes e 490 asserções. Em Chromium, verificamos cinco estados da tela em quatro larguras, com IPv4, IPv6, conteúdo sem duplicação e acesso aos detalhes dos eventos que ainda precisam deles.
+
+## Alertas de sincronização, Unbound e validação RPZ
+
+- Uma resposta abaixo do mínimo de domínios mostra o nome da fonte, a quantidade recebida, o limite e a indicação de que a lista anterior foi mantida. Outros erros de sincronização exibem o motivo informado. Consulte os eventos posteriores para saber se a fonte voltou a sincronizar.
+- O alerta do Unbound identifica a versão e fornece um link para **Segurança do Unbound**. O número conta menções a identificadores CVE nas notas da versão. Pode haver repetições. A contagem não confirma vulnerabilidades no ambiente instalado.
+- **Validação da RPZ interrompida** indica que o processo recebeu o sinal 9. Verifique o registro do sistema no mesmo horário e a próxima publicação da mesma zona antes de concluir a causa ou a duração do incidente.
+
+Na instalação revisada, em 12/12/2026, o kernel registrou o encerramento do validador `named-checkzone` por falta de memória às 05h11min33s e às 11h11min48s de Brasília. Em ambos os casos o contêiner atingiu 384 MiB. A mesma zona teve publicações bem-sucedidas 33 e 31 segundos depois, respectivamente. O contêiner antigo já não estava disponível para identificar o serviço com certeza. Essa revisão mudou apenas a exibição dos eventos, sem modificar os limites de memória ou os procedimentos de validação.
+
+Passaram 61 testes com 527 asserções, incluindo proteção das fontes externas e apresentação administrativa. A conferência em Chromium cobriu cinco estados da tela em quatro larguras.

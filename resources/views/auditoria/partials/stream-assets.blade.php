@@ -38,6 +38,7 @@
     .admin-audit .audit-consultation { display: inline-flex; gap: 6px; align-items: center; color: var(--text-soft); }
     .admin-audit .audit-consultation::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); flex-shrink: 0; }
     .admin-audit .audit-consultation.is-current::before { background: var(--green, #1f9d73); }
+    .admin-audit .audit-action[title="lista.externa.sync_falhou"] { color: var(--danger); }
     .admin-audit .audit-version { color: var(--cyan); font-variant-numeric: tabular-nums; }
     .admin-audit .audit-details { font-size: 12px; color: var(--text-muted); }
     .admin-audit .audit-details summary { cursor: pointer; padding: 3px 0; }
