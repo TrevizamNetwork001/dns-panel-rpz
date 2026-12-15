@@ -45,3 +45,42 @@ df -h /
 ```
 
 Verificar diariamente a data do último registro, removed e as zonas ignoradas. Para suspender a rotina, executar `docker compose -f compose.staging.yml stop rpz-retention`. Retirar o serviço da configuração antes de uma nova implantação se a suspensão for permanente. A exclusão é definitiva no volume. Para recuperar um arquivo expirado é necessária uma cópia anterior que inclua os arquivos RPZ. O backup isolado do SQLite contém apenas os metadados dessas versões.
+
+## Revisão da VM após a primeira limpeza
+
+Em 15/12/2026, a segunda etapa elevou o espaço livre de 34,6 para 41,8 GiB. Foram recuperados mais 7,21 GiB e 27,06 GiB no conjunto das duas etapas. O painel indicou 57,4% de uso e df indicou 56%.
+
+- Removido o cache de compilação Docker sem uso nas últimas 24 horas. O BuildKit informou 3,512 GB recuperados. A próxima compilação pode demorar mais.
+- Removidos dez contêineres de testes encerrados, incluindo ferramentas de exceções, testes de bloqueio e publicação, túnel de prévia e versões antigas da homologação. Foram retiradas 23 tags de 21 imagens de testes, incluindo validações do instalador, navegador e laboratórios sem uso. Não houve remoção forçada nem exclusão de volumes.
+- Os mesmos 15 contêineres seguiram ligados. Painel, Nginx e gateway passaram nos testes de saúde. A fila estava vazia e não havia falhas de jobs nas últimas 24 horas. A simulação de retenção voltou a verificar 15 zonas, ignorar a zona 8 e selecionar zero arquivos.
+- O gateway com nome de preview atende o tráfego do painel. O volume cujo nome termina em test-data hospeda o banco em uso. O volume de recuperação, os backups, as imagens referenciadas pelos serviços e os cinco contêineres de laboratório em execução foram preservados. A VM de laboratório usa aproximadamente 1,6 GiB no tmpfs de /tmp, separado do disco raiz.
+- Os oito servidores cadastrados tinham status ativo. As zonas dos servidores removidos 6, 13 e 14 somavam cerca de 31 MiB em arquivos restantes. Preservados os identificadores atuais e o histórico mínimo. O servidor 15 estava cadastrado como ativo, com última sincronização em 28/11/2026. Verificar com o responsável antes de alterar o cadastro.
+
+### Logs e crescimento
+
+| Origem | Medição | Tratamento |
+|---|---:|---|
+| Journal do sistema | 113,5 MiB | Configuração existente de 14 dias e 256 MiB |
+| Logs JSON do Docker | 71 MiB | Serviços principais com até três arquivos de 10 MB por contêiner, retenção RPZ com três de 1 MB |
+| Arquivos de log do Laravel | 20 KiB | Preservados |
+| Sincronizações de clientes | 1,79 MiB sem índices | Preservadas para relatórios e última sincronização |
+| Auditoria | 5,8 MiB sem índices | Preservada para rastreabilidade |
+
+Os cinco laboratórios ativos não tinham limites explícitos no driver JSON. Ao recriá-los, usar a mesma rotação dos serviços principais. Evitar apagar arquivos de log geridos pelo Docker manualmente.
+
+As zonas 3, 4 e 14, vinculadas à mesma empresa, somavam cerca de 28 GiB. Cada uma publicou 56 vezes nas últimas 24 horas observadas. A janela de 14 dias segue ativa. Na simulação feita em 15/12, preservar sete dias e as dez publicações mais recentes liberaria cerca de 16,23 GiB adicionais. Com três dias, a estimativa era de 26,43 GiB. Uma janela menor reduz o histórico disponível para investigação.
+
+### Rotina para futuras revisões
+
+Conferir referências em contêineres ativos e encerrados, arquivos Compose, imagens base de Dockerfiles e serviços agendados. Identificar os volumes por destino e conferir o banco efetivamente montado. Para cada teste encerrado, revisar as alterações com docker diff antes de remover o contêiner pelo nome. Remover apenas tags identificadas, sem forçar exclusão. Evitar limpeza genérica de volumes ou de todas as imagens sem contêiner ativo.
+
+```sh
+df -h /
+docker system df
+docker ps -a --size
+docker buildx du --filter until=24h
+journalctl --disk-usage
+docker compose -f compose.staging.yml logs --tail 10 rpz-retention
+```
+
+Quando houver cache antigo dispensável, executar `docker buildx prune --filter until=24h` e conferir o espaço liberado. Usar df e a medição do painel após a limpeza, pois camadas compartilhadas impedem somar os tamanhos virtuais das imagens.
