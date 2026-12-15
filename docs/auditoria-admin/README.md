@@ -27,3 +27,7 @@ O ajuste de espaçamento usa a captura atualizada abaixo. Na primeira compactaç
 ## Espaçamento de Status e Ações
 
 A [captura atual de Endpoints](depois/02-desk-servidores.jpg) mostra as colunas Status e Ações centralizadas com 150 e 96 px de largura. Em Chromium, o intervalo entre “Normal” e o lápis passou de 182 para 51 px em 1366 px e de 308 para 51 px em 1920 px. O teste também cobriu 1024 e 1280 px e os cartões móveis em 320 e 390 px. Na coluna Ações, use o lápis para editar o endpoint. O menu de três pontos contém apenas Ver detalhes e Remover. A remoção continua exigindo confirmação.
+
+## Tipografia da Botnet C2
+
+O ajuste é exclusivo da página administrativa de detalhes da Botnet C2. Em 1366 px, o título passou de 32 para 24 px e o histórico de 24 para 14 px. Em 390 px, o título passou de 26 para 21 px. A contagem de IPs usa 15 px e os dados permanecem em 12 px. O Chromium confirmou essas medidas com dados fictícios. A página respondeu nos períodos de um, sete e trinta dias. O gráfico e a distribuição RPZ permaneceram inalterados.

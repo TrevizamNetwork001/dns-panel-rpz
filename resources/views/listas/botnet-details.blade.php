@@ -4,7 +4,21 @@
 
 @section('content')
     @include('listas.partials.admin-detail-styles')
-    <div class="source-detail">
+    <style>
+        .page-content.admin-refined .botnet-detail .page-heading h1 {
+            font-size: clamp(21px, 2vw, 24px);
+            font-weight: 600;
+        }
+        .page-content.admin-refined .botnet-detail h2 {
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+        .botnet-detail .source-history .page-heading h2 { margin: 0 0 5px; }
+        .page-content.admin-refined .botnet-detail .details-list .source-number { font-size: 15px; }
+        .page-content.admin-refined .botnet-detail .source-period-filter select { font-size: 12px; }
+    </style>
+    <div class="source-detail botnet-detail">
         <nav class="source-breadcrumb" aria-label="Navegação">
             <a href="{{ route('listas.index') }}">Fontes</a>
             <x-ui-icon name="chevron" size="13" />
