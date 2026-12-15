@@ -6,6 +6,8 @@ use Illuminate\Support\Carbon;
 
 class BotnetRpzPublication
 {
+    public const POLL_MINUTES = 40;
+
     public const FEED_URL = 'https://botnet.cl/api/v2/c2';
 
     public static function path(): string

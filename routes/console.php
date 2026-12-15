@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\BotnetRpzPublication;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -31,6 +32,10 @@ Schedule::command('anatel:avisar-publicacao --isolated')
     ->when(fn (): bool => config('anatel.publication_notices_enabled'))
     ->withoutOverlapping(10);
 
-Schedule::exec('/usr/bin/python3 '.escapeshellarg(base_path('scripts/update-botnet-rpz.py')).' --output '.escapeshellarg(storage_path('app/botnet-c2.zone')))->everyMinute()->when(fn () => intdiv(time(), 60) % 7 === 0)->withoutOverlapping(5);
+Schedule::exec('/usr/bin/python3 '.escapeshellarg(base_path('scripts/update-botnet-rpz.py')).' --output '.escapeshellarg(storage_path('app/botnet-c2.zone')))
+    ->everyMinute()
+    // Minutos desde a época Unix mantêm o intervalo na virada da hora.
+    ->when(fn (): bool => intdiv(now()->getTimestamp(), 60) % BotnetRpzPublication::POLL_MINUTES === 0)
+    ->withoutOverlapping(5);
 
 require __DIR__.'/botnet-catalog-console.php';

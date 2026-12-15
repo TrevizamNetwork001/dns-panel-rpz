@@ -13,6 +13,25 @@ class AdminSourcesPresentationTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_botnet_feed_runs_every_forty_minutes_across_hour_boundaries(): void
+    {
+        $event = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
+            ->sole(fn ($event) => str_contains((string) $event->command, 'scripts/update-botnet-rpz.py'));
+        $start = today()->startOfDay();
+        $runs = [];
+        for ($minute = 0; $minute < 1440; $minute++) {
+            $this->travelTo($start->copy()->addMinutes($minute));
+            if ($event->isDue($this->app) && $event->filtersPass($this->app)) {
+                $runs[] = $minute;
+            }
+        }
+        $this->travelBack();
+        $this->assertCount(36, $runs);
+        $this->assertSame(range($runs[0], 1439, 40), $runs);
+        $this->actingAs(User::factory()->admin()->create())->get(route('listas.botnet-c2'))
+            ->assertOk()->assertSeeText('40 minutos');
+    }
+
     public function test_botnet_catalog_label_does_not_change_its_company_or_display_the_name(): void
     {
         $empresa = Empresa::factory()->create(['nome' => 'Empresa vinculada de teste']);

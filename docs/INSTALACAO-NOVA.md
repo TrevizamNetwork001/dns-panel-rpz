@@ -162,7 +162,9 @@ Não invente a tag: substitua pelo valor de um arquivo de release existente. `in
 ## 8. Recursos do painel e integrações opcionais
 
 - O administrador tem acesso ao inventário DNS recursivo, diagnóstico e gerenciamento de Unbound e Zabbix. Cada servidor precisa de cadastro próprio. O instalador não copia credenciais nem executa mudanças nos servidores de clientes.
-- O catálogo de fontes mostra primeiro a atualização mais recente. O agendador consulta a fonte pública botnet.cl aproximadamente a cada sete minutos e usa a última publicação válida. A vinculação a uma empresa é explícita. Após a primeira atualização, use `docker compose --env-file .env.install -f compose.install.yml exec -T app php artisan rpz:botnet-catalog ID_DA_EMPRESA` e vincule a lista ao servidor Unbound pelo painel.
+- O catálogo de fontes mostra primeiro a atualização mais recente. O agendador consulta a fonte pública botnet.cl a cada 40 minutos (36 consultas programadas por dia) e usa a última publicação válida. A vinculação a uma empresa é explícita. Após a primeira atualização, use `docker compose --env-file .env.install -f compose.install.yml exec -T app php artisan rpz:botnet-catalog ID_DA_EMPRESA` e vincule a lista ao servidor Unbound pelo painel.
+- O intervalo da Botnet C2 vale para o download externo. O relógio usa múltiplos de 40 minutos desde a época Unix, inclusive ao mudar de hora. A tarefa local `rpz:botnet-refresh` verifica o arquivo a cada minuto e sinaliza uma nova geração quando o conjunto de IPs muda. Uma alteração externa pode levar até o próximo download para ser observada. Alterações revertidas antes da próxima consulta podem passar despercebidas.
+- A saída do atualizador não gera arquivo de log próprio. As execuções aparecem no log compartilhado do agendador. O histórico do gráfico fica no arquivo da fonte e é limitado a 31 dias nas atualizações com mudanças. A retenção dos arquivos de versões RPZ é independente.
 - Os registros de importação Anatel iniciada no painel incluem o IP de origem. O feed legado exige uma URL própria em `ANATEL_LEGACY_FEED_URL`.
 
 - Telegram: configure bot/chat no painel.

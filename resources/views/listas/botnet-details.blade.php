@@ -51,7 +51,7 @@
             <section class="panel source-sync" aria-labelledby="botnet-sync-title">
                 <div class="panel-header"><h2 id="botnet-sync-title">Sincronização automática</h2></div>
                 <dl class="details-list">
-                    <div><dt>Intervalo de consulta</dt><dd>7 minutos</dd></div>
+                    <div><dt>Intervalo de consulta</dt><dd>{{ \App\Services\BotnetRpzPublication::POLL_MINUTES }} minutos</dd></div>
                     <div><dt>URL do feed</dt><dd><a href="{{ \App\Services\BotnetRpzPublication::FEED_URL }}">Abrir feed JSON</a></dd></div>
                 </dl>
             </section>
