@@ -150,8 +150,6 @@ class RpzZoneBuildService
         }
         [$query, $target, $empresaId, $servidorId] = $resolved;
 
-        AuditLog::record('rpz.build_started', "Build da zona RPZ iniciado ({$zoneKey})", $empresaId, 'rpz_zone', $zone->id);
-
         $host = $this->builder->panelHost();
         $refresh = $this->builder->refreshFor($zoneKey);
         $canonical = $this->builder->buildCanonical($query, $host, $target, $refresh);
@@ -261,7 +259,6 @@ class RpzZoneBuildService
             'validated_at' => now(),
             'status' => 'validated',
         ]);
-        AuditLog::record('rpz.build_validated', "Artefato RPZ validado ({$zoneKey}, {$bytes} bytes)", $empresaId, 'rpz_zone', $zone->id);
 
         // STALE CHECK -- antes de publicar, confere se alguma mutacao chegou
         // DURANTE o build. Se sim, este candidato ja nasceu desatualizado:

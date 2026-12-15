@@ -38,6 +38,9 @@ class RpzZoneBuildServiceTest extends TestCase
         $service = app(RpzZoneBuildService::class);
         $key = 'server:'.$server->id;
         $service->build($key);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'rpz.version_published']);
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'rpz.build_started']);
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'rpz.build_validated']);
         $zone = RpzZone::where('zone_key', $key)->firstOrFail();
         $version = $zone->currentVersion;
         $bytes = Storage::disk('local')->get($version->file_path);

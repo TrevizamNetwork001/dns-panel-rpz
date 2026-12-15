@@ -23,6 +23,10 @@ class AuditoriaController extends Controller
         $dataInicio = (string) $request->input('data_inicio', '');
         $dataFim = (string) $request->input('data_fim', '');
         $ocultarRotina = $request->input('ocultar_rotina', '1') !== '0';
+        $viewMode = $request->input('visao', 'resumo');
+        if (! in_array($viewMode, ['resumo', 'publicacoes', 'consultas'], true)) {
+            $viewMode = 'resumo';
+        }
         $page = max(1, (int) $request->input('page', 1));
 
         $builder = AuditLog::with(['user', 'empresa'])->orderByDesc('created_at')->orderByDesc('id');
@@ -64,8 +68,15 @@ class AuditoriaController extends Controller
         // Filtra a rotina ja no banco, antes do limite de janela -- senao os
         // 1000 registros mais recentes ficam dominados por sync/healthcheck
         // e sobra pouco evento "de verdade" pra mostrar depois do filtro.
-        if ($ocultarRotina) {
-            $builder->whereNotIn('action', ['health.ok', 'rpz.endpoint.downloaded', 'backup.r2_uploaded']);
+        if ($viewMode === 'publicacoes') {
+            $builder->where('action', 'rpz.version_published');
+        } elseif ($viewMode === 'consultas') {
+            $builder->where('action', 'rpz.endpoint.downloaded');
+        } elseif ($ocultarRotina) {
+            $builder->whereNotIn('action', [
+                'health.ok', 'rpz.endpoint.downloaded', 'backup.r2_uploaded',
+                'rpz.build_started', 'rpz.build_validated', 'rpz.build_unchanged',
+            ]);
         }
 
         // A "severidade" e uma heuristica calculada em PHP sobre o texto da
@@ -99,11 +110,73 @@ class AuditoriaController extends Controller
             $targetNames[$type] = $ids->isEmpty() ? collect() : $model::whereIn('id', $ids)->pluck('nome', 'id');
         }
 
+        $rpzContext = $this->rpzContext($visibleLogs->getCollection());
         $users = User::orderBy('name')->get(['id', 'name']);
 
         return view('auditoria.index', compact(
             'visibleLogs', 'totalFiltered', 'recentCount', 'authFailureCount', 'destructiveCount',
-            'query', 'bucketFilter', 'categoryFilter', 'userFilter', 'dataInicio', 'dataFim', 'ocultarRotina', 'users', 'targetNames'
+            'query', 'bucketFilter', 'categoryFilter', 'userFilter', 'dataInicio', 'dataFim', 'ocultarRotina', 'users', 'targetNames', 'viewMode', 'rpzContext'
         ));
+    }
+
+    /** Correlaciona somente a zona e a revisão publicadas, nunca o último IP da empresa. */
+    private function rpzContext(\Illuminate\Support\Collection $logs): array
+    {
+        $contexts = $publications = $serverIds = [];
+        foreach ($logs as $log) {
+            if (! $log->isRpzGeneration()) {
+                continue;
+            }
+
+            $description = (string) $log->description;
+            if (! preg_match('/\((server|company):(\d+)(?=,|\))/', $description, $match)) {
+                continue;
+            }
+            [, $scope, $id] = $match;
+            $key = $scope.':'.$id;
+            if ($scope === 'company' && (int) $log->empresa_id !== (int) $id) {
+                continue;
+            }
+            if ($scope === 'server') {
+                $serverIds[] = $id;
+            }
+            $contexts[$log->id] = ['server' => $scope === 'server' ? $id : null];
+            if ($log->action === 'rpz.version_published' && preg_match('/, revision (\d+)(?=,|\))/', $description, $revision)) {
+                $contexts[$log->id]['revision'] = $revision[1];
+                $publications[$log->id] = [$key, $revision[1], $log->created_at];
+            }
+        }
+
+        $servers = $serverIds ? \App\Models\Servidor::whereIn('id', $serverIds)->get(['id', 'nome', 'empresa_id'])->keyBy('id') : collect();
+        $byId = $logs->keyBy('id');
+        foreach ($contexts as $logId => $context) {
+            if ($context['server'] !== null) {
+                $server = $servers->get($context['server']);
+                $contexts[$logId]['server'] = $server && $server->empresa_id == $byId[$logId]->empresa_id
+                    ? $server->nome : 'Servidor #'.$context['server'];
+            }
+        }
+
+        if (! $publications) {
+            return $contexts;
+        }
+
+        $requests = \App\Models\ServerSyncLog::query()
+            ->whereIn('zone_key', array_unique(array_column($publications, 0)))
+            ->whereIn('revision', array_unique(array_column($publications, 1)))
+            ->where('created_at', '>=', min(array_column($publications, 2)))
+            ->whereNotNull('ip_address')
+            ->whereNotIn('ip_address', ['', '::1', '127.0.0.1'])
+            ->selectRaw('zone_key, revision, ip_address, MAX(created_at) as created_at')
+            ->groupBy('zone_key', 'revision', 'ip_address')
+            ->orderByDesc('created_at')->get()
+            ->groupBy(fn ($sync) => $sync->zone_key.'@'.$sync->revision);
+
+        foreach ($publications as $logId => [$key, $revision, $publishedAt]) {
+            $contexts[$logId]['requests'] = $requests->get($key.'@'.$revision, collect())
+                ->filter(fn ($sync) => $sync->created_at->gte($publishedAt));
+        }
+
+        return $contexts;
     }
 }

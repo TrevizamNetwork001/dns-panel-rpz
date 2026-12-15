@@ -6,12 +6,8 @@
     @include('auditoria.partials.stream-assets')
     <div class="admin-audit">
     <div class="page-heading audit-heading">
-        <div>
-            <div class="page-eyebrow"><x-ui-icon name="activity" size="14" /> Central de rastreabilidade</div>
-            <h1>Auditoria</h1>
-            <p>Uma visão clara de quem fez o quê no seu painel.</p>
-        </div>
-        <span class="audit-heading-badge"><x-ui-icon name="clock" size="16" /> Histórico de operações</span>
+        <h1>Auditoria</h1>
+        <span class="audit-order">Horários em {{ config('app.timezone') }}</span>
     </div>
 
     <div class="metrics-grid">
@@ -56,12 +52,18 @@
         </div>
     </div>
 
+    <nav class="audit-views" aria-label="Visão da auditoria">
+        @foreach (['resumo' => 'Resumo', 'publicacoes' => 'Publicações RPZ', 'consultas' => 'Consultas RPZ'] as $mode => $label)
+            <a href="{{ route('auditoria.index', ['visao' => $mode] + request()->only(['q', 'data_inicio', 'data_fim'])) }}" @if ($viewMode === $mode) aria-current="page" @endif>{{ $label }}</a>
+        @endforeach
+    </nav>
+
     <details class="panel audit-filters" @if ($query !== '' || $bucketFilter !== 'all' || $categoryFilter !== 'all' || $userFilter !== 'all' || $dataInicio !== '' || $dataFim !== '' || ! $ocultarRotina) open @endif>
         <summary>Pesquisar e filtrar eventos</summary>
         <form action="{{ route('auditoria.index') }}" method="GET" class="audit-filter-form">
             <div class="field-group">
                 <label for="audit-search">Buscar</label>
-                <input type="text" id="audit-search" name="q" class="form-control" placeholder="descrição, IP, ação..." value="{{ $query }}">
+                <input type="text" id="audit-search" name="q" class="form-control" placeholder="Cliente, IP, ação ou usuário" value="{{ $query }}">
             </div>
             <div class="field-group">
                 <label for="audit-categoria">Categoria</label>
@@ -99,11 +101,14 @@
                 </select>
             </div>
             <div class="audit-filter-footer">
+            <input type="hidden" name="visao" value="{{ $viewMode }}">
+            @if ($viewMode === 'resumo')
             <label class="audit-routine-toggle">
                 <input type="hidden" name="ocultar_rotina" value="1">
                 <input type="checkbox" name="ocultar_rotina" value="0" @checked(! $ocultarRotina)>
-                Mostrar eventos de rotina
+                Incluir rotina e etapas técnicas antigas
             </label>
+            @endif
             <div class="audit-filter-actions">
             <button type="submit" class="button button-primary"><x-ui-icon name="search" size="16" /> Aplicar</button>
             @if ($query !== '' || $bucketFilter !== 'all' || $categoryFilter !== 'all' || $userFilter !== 'all' || $dataInicio !== '' || $dataFim !== '' || ! $ocultarRotina)
@@ -117,7 +122,7 @@
 
     <div class="panel audit-results">
         <div class="panel-header">
-            <div><h2>Eventos recentes <span class="audit-count">{{ number_format($totalFiltered, 0, ',', '.') }}</span></h2><p class="audit-help">Eventos operacionais, segurança e ações do painel.</p></div>
+            <div><h2>{{ ['resumo' => 'Atividade recente', 'publicacoes' => 'Versões publicadas', 'consultas' => 'Consultas à zona da empresa'][$viewMode] }}</h2>@if ($viewMode !== 'resumo')<p class="audit-help">A consulta registra o acesso à lista. A ativação no DNS não é confirmada pelo painel.</p>@endif</div>
             <span class="audit-order">Mais recentes primeiro</span>
         </div>
 
@@ -141,32 +146,88 @@
                         $target = \App\Models\AuditLog::targetLabel($log->target_type, $log->target_id);
                         $targetName = ($targetNames[$log->target_type] ?? collect())->get($log->target_id);
                         if ($targetName) $target .= ' — '.$targetName;
-                        $empresaNome = $log->empresa->nome ?? null;
-                        if ($log->target_type === 'empresa' && $targetName === $empresaNome) $empresaNome = null;
-                        $date = $log->created_at->format('d/m/Y H:i:s');
-                        $displayDescription = $log->displayDescription();
-                        $searchText = mb_strtolower(implode(' ', [$log->action, $actionLabel, $actor, $target, $log->ip_address, $date, $severity, $log->description, $displayDescription, $empresaNome ?? '']));
+                        $client = $log->empresa->nome ?? ($log->target_type === 'empresa' ? ($targetName ?: $target) : null);
+                        $generation = $log->isRpzGeneration();
+                        if ($generation && ! $client && $log->empresa_id) {
+                            $client = 'Empresa #'.$log->empresa_id;
+                        }
+                        $download = $log->action === 'rpz.endpoint.downloaded';
+                        $context = $rpzContext[$log->id] ?? [];
+                        if (isset($context['revision'])) {
+                            $actionLabel = 'RPZ publicada';
+                        }
+                        if ($log->action === 'rpz.build_failed') {
+                            $actionLabel = 'Falha ao gerar ou publicar a RPZ';
+                        }
+                        $origin = in_array($log->ip_address, ['127.0.0.1', '::1'], true) ? null : $log->ip_address;
+                        $description = in_array($log->action, [
+                            'rpz.version_published', 'rpz.build_started', 'rpz.build_validated', 'rpz.build_unchanged', 'rpz.endpoint.downloaded',
+                        ], true) ? null : $log->displayDescription();
+                        if ($log->action === 'rpz.build_failed' && $description) {
+                            $description = preg_replace('/^Falha ao gerar\/validar artefato RPZ \([^)]+\): /', '', $description);
+                        }
+                        $searchText = mb_strtolower(implode(' ', [
+                            $log->action, $actionLabel, $actor, $target, $origin, $log->created_at->format('d/m/Y H:i:s'),
+                            $severity, $description, $client, $context['server'] ?? '', $context['revision'] ?? '',
+                            isset($context['requests']) ? $context['requests']->pluck('ip_address')->implode(' ') : '',
+                        ]));
                         $routine = \App\Models\AuditLog::isRotina($log->action);
                     @endphp
                     <li class="audit-event audit-severity-{{ $bucket }}{{ $routine ? ' audit-event-routine' : '' }}" data-audit-search="{{ $searchText }}">
                         <time class="audit-date" datetime="{{ $log->created_at->toIso8601String() }}"><strong>{{ $log->created_at->format('H:i:s') }}</strong><span>{{ $log->created_at->format('d/m/Y') }}</span></time>
                         <div class="audit-content">
-                            <div class="audit-action-row"><strong class="audit-action" title="{{ $log->action }}">{{ $actionLabel }}</strong><span class="audit-severity-pill" aria-label="Severidade: {{ $severity }}">{{ $severity }}</span></div>
-                            <div class="audit-meta">
-                                <span>{{ $log->action === 'rpz.endpoint.denied' ? 'Origem' : 'Quem executou' }}: <strong>{{ $actor }}</strong></span>
-                                @if ($target && $log->target_type !== 'rpz_zone')<span class="audit-context">{{ $target }}</span>@endif
-                                @if ($empresaNome)<span class="audit-context">Empresa: {{ $empresaNome }}</span>@endif
-                                <span class="audit-context audit-category">Categoria: {{ $categoryLabel }}</span>
+                            <div class="audit-action-row">
+                                @if ($client)
+                                    <strong class="audit-client">{{ $client }}</strong>
+                                @endif
+                                <strong class="audit-action" title="{{ $log->action }}">{{ $actionLabel }}</strong>
+                                @if (isset($context['revision']))
+                                    <span class="audit-version">Versão {{ $context['revision'] }}</span>
+                                @endif
+                                @if (in_array($bucket, ['danger', 'warning'], true))
+                                    <span class="audit-severity-pill">{{ $severity }}</span>
+                                @endif
                             </div>
+                            @if ($generation || $download)
+                                <div class="audit-meta">
+                                    @if ($context['server'] ?? null)<strong>{{ $context['server'] }}</strong>@endif
+                                    @if ($log->user_id)<span>{{ $actor }}</span>@endif
+                                    @if ($download)
+                                        <span>{{ $origin ? 'IP da consulta · '.$origin : 'IP externo não registrado' }}</span>
+                                    @elseif (isset($context['requests']))
+                                        @forelse ($context['requests'] as $sync)
+                                            <span>Última consulta · <bdi>{{ $sync->ip_address }}</bdi> · {{ $sync->created_at->format($sync->created_at->isSameDay($log->created_at) ? 'H:i:s' : 'd/m/Y H:i:s') }}</span>
+                                        @empty
+                                            <span>Sem consulta registrada para esta versão</span>
+                                        @endforelse
+                                    @endif
+                                </div>
+                            @else
+                                <div class="audit-meta">
+                                    <strong>{{ $actor }}</strong>
+                                    @if ($target && $log->target_type !== 'empresa')<span>{{ $target }}</span>@endif
+                                    @if ($origin)<span>IP · {{ $origin }}</span>@endif
+                                </div>
+                            @endif
                             @if ($log->action === 'rpz.endpoint.denied')
-                                <p class="audit-description">{{ str_contains((string) $log->description, '[Teste técnico do painel]') ? 'Teste de acesso realizado pelo próprio painel; a recusa era esperada.' : 'Esta tentativa foi recusada porque o IP de origem não correspondeu aos IPs autorizados da empresa.' }} Este evento registra apenas essa tentativa, não o estado atual dos DNS.</p>
+                                <p class="audit-description">{{ str_contains((string) $log->description, '[Teste técnico do painel]') ? 'Teste do painel com recusa esperada.' : 'O IP desta solicitação não estava autorizado.' }}</p>
                             @endif
-                            @if ($log->description)
-                                <p class="audit-description">{{ $displayDescription }}</p>
+                            @if ($description && $description !== $actionLabel && $log->action !== 'rpz.endpoint.denied')
+                                <p class="audit-description">{{ $description }}</p>
                             @endif
-                            <span class="audit-sr-only">Severidade: {{ $severity }}</span>
                         </div>
-                        <span class="audit-ip"><x-ui-icon name="server" size="14" /><span>@if ($log->isRpzGeneration() && $log->user_id === null && in_array($log->ip_address, ['127.0.0.1', '::1'], true)) IP interno ({{ $log->ip_address }}) @else {{ $log->ip_address ? 'IP: '.$log->ip_address : 'IP não registrado' }} @endif</span></span>
+                        <details class="audit-details">
+                            <summary>Detalhes</summary>
+                            <div class="audit-meta">
+                                @if ($client)<span>Empresa: {{ $client }}</span>@endif
+                                <span>{{ $actor }}</span>
+                                <span>Categoria: {{ $categoryLabel }}</span>
+                                <span>Severidade: {{ $severity }}</span>
+                                @if ($target)<span>{{ $target }}</span>@endif
+                                <code>{{ $log->action }}</code>
+                                @if ($log->action === 'rpz.endpoint.denied' && $description)<span>{{ $description }}</span>@endif
+                            </div>
+                        </details>
                     </li>
                 @endforeach
             </ul>

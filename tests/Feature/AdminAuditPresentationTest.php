@@ -225,4 +225,52 @@ class AdminAuditPresentationTest extends TestCase
             ->assertSeeText('Backup enviado');
     }
 
+    public function test_publication_matches_only_consultations_for_this_zone_and_revision_since_publication(): void
+    {
+        $server = \App\Models\Servidor::factory()->create(['nome' => 'DNS teste']);
+        $company = $server->empresa_id;
+        $event = AuditLog::create([
+            'empresa_id' => $company, 'action' => 'rpz.version_published',
+            'description' => "Nova versão RPZ publicada (company:$company, revision 903, 14320201 bytes, 15972ms)",
+            'ip_address' => '127.0.0.1', 'created_at' => now()->subMinute(),
+        ]);
+        $this->actingAs(User::factory()->admin()->create());
+        $this->get(route('auditoria.index'))->assertOk()->assertSeeText('Sem consulta registrada');
+        foreach ([
+            ["company:$company", 903, '2001:db8::1', now()],
+            ["company:$company", 903, '192.0.2.1', now()],
+            ["company:$company", 903, '192.0.2.1', now()->subSeconds(15)],
+            ["company:$company", 902, '192.0.2.2', now()],
+            ["server:$server->id", 903, '192.0.2.3', now()],
+            ["company:$company", 903, '192.0.2.4', now()->subDay()],
+            ["company:$company", 903, '::1', now()],
+        ] as [$key, $revision, $ip, $date]) {
+            \App\Models\ServerSyncLog::create([
+                'servidor_id' => $server->id, 'zone_key' => $key, 'revision' => $revision,
+                'ip_address' => $ip, 'dominios_count' => 1, 'created_at' => $date,
+            ]);
+        }
+        $this->get(route('auditoria.index', ['visao' => 'publicacoes']))->assertOk()
+            ->assertSeeText($server->empresa->nome)->assertSeeText('Versão 903')
+            ->assertSeeText('2001:db8::1')->assertSeeText('192.0.2.1')
+            ->assertDontSee('192.0.2.2')->assertDontSee('192.0.2.3')->assertDontSee('192.0.2.4')
+            ->assertDontSee('127.0.0.1')->assertDontSee('14320201')->assertDontSee('15972ms')
+            ->assertViewHas('rpzContext', fn ($contexts) => $contexts[$event->id]['requests']->count() === 2);
+    }
+
+    public function test_summary_keeps_failures_and_allows_inspecting_legacy_steps_and_requests(): void
+    {
+        $server = \App\Models\Servidor::factory()->create(['nome' => 'DNS da filial']);
+        foreach (['rpz.build_started', 'rpz.build_validated', 'rpz.build_failed', 'rpz.endpoint.downloaded'] as $action) {
+            AuditLog::create([
+                'action' => $action, 'empresa_id' => $server->empresa_id,
+                'description' => "Evento (server:$server->id)", 'created_at' => now(), 'ip_address' => '192.0.2.5',
+            ]);
+        }
+        $this->actingAs(User::factory()->admin()->create())->get(route('auditoria.index'))
+            ->assertOk()->assertViewHas('totalFiltered', 1)->assertSeeText('DNS da filial')->assertSee('rpz.build_failed');
+        $this->get(route('auditoria.index', ['ocultar_rotina' => '0']))->assertOk()->assertViewHas('totalFiltered', 4);
+        $this->get(route('auditoria.index', ['visao' => 'consultas']))->assertOk()
+            ->assertViewHas('totalFiltered', 1)->assertSeeText('192.0.2.5');
+    }
 }
