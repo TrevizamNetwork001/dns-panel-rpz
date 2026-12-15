@@ -29,6 +29,24 @@ class ServidorController extends Controller
             ->withCount(['allowedIps as ips_pendentes_count' => fn ($ips) => $ips->where('status', 'pending')]);
 
         if ($user->isAdmin()) {
+            $busca = is_string(request('q')) ? trim(mb_substr(request('q'), 0, 100)) : '';
+            $situacao = is_string(request('situacao')) ? request('situacao') : '';
+            if ($busca !== '') {
+                $query->where(function ($q) use ($busca) {
+                    $q->where('nome', 'like', "%{$busca}%")
+                        ->orWhereHas('empresa', fn ($empresa) => $empresa->where('nome', 'like', "%{$busca}%"));
+                });
+            }
+
+            match ($situacao) {
+                'atencao' => $query->comPendenciaOperacional(),
+                'ip' => $query->whereHas('allowedIps', fn ($ips) => $ips->where('status', 'pending')),
+                'sem-consulta' => $query->whereNull('last_synced_at'),
+                'atrasado' => $query->where('last_synced_at', '<=', now()->subDays(2)),
+                'active', 'inactive' => $query->where('status', $situacao),
+                default => null,
+            };
+
             $query->orderByRaw('last_synced_at IS NULL ASC')->orderByDesc('last_synced_at');
         }
         $query->orderByDesc('id');
@@ -39,6 +57,9 @@ class ServidorController extends Controller
 
         $servidoresAtivos = (clone $query)->where('status', 'active')->count();
         $servidores = $query->paginate(20);
+        if ($user->isAdmin()) {
+            $servidores->appends(['situacao' => $situacao, 'q' => $busca]);
+        }
 
         return view('servidores.index', compact('servidores', 'servidoresAtivos'));
     }

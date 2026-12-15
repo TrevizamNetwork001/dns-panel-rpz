@@ -24,7 +24,7 @@ class AdminSettingsPresentationTest extends TestCase
                 ->assertSee('aria-controls="settings-panel-'.$tab.'"', false)
                 ->assertSee('data-settings-panel="'.$tab.'"', false);
         }
-        foreach (['Geral', 'Notificações', 'Segurança', 'Integrações', 'Nome da aplicação', 'DNS Panel RPZ', 'https://panel.example.com', 'America/Sao_Paulo', 'testing', 'Operacional', '.env'] as $text) {
+        foreach (['Geral', 'Notificações', 'Segurança', 'Integrações', 'Nome da aplicação', 'DNS Panel RPZ', 'https://panel.example.com', 'America/Sao_Paulo', 'testing', 'Aguardando a primeira verificação de saúde.', '.env'] as $text) {
             $response->assertSeeText($text);
         }
         foreach (['usuarios.index', 'auditoria.index', 'seguranca.index'] as $route) {

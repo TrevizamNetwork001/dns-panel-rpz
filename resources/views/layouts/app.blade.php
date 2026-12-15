@@ -3,6 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    @if (auth()->user()->isAdmin())
+        <link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,{{ rawurlencode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#06111e"/><path fill="#21c7e8" d="M16 2 28 6v9q0 9-12 15Q4 24 4 15V6Z"/><path stroke="#06111e" stroke-width="3" fill="none" d="M16 9v6l-6 5m6-5 6 5"/><g fill="#06111e"><circle cx="16" cy="9" r="3"/><circle cx="10" cy="20" r="3"/><circle cx="22" cy="20" r="3"/></g></svg>') }}">
+    @endif
     <title>@yield('title', 'Trevizam DNS')</title>
     <script>
         (function () {
@@ -27,8 +30,16 @@
             .theme-switch,.account-menu-toggle .user-avatar { flex-shrink:0; }
         }
     </style>
+    @if (auth()->user()->isAdmin())
+        @include('layouts.partials.admin-operations')
+    @endif
 </head>
 <body>
+    @if (auth()->user()->isAdmin())
+        <dialog id="admin-navigation" aria-label="Menu administrativo">
+            <form method="dialog"><button class="button button-secondary">Fechar menu</button></form>
+        </dialog>
+    @endif
     <div class="app-shell">
         <aside class="sidebar">
             <div class="sidebar-brand">
@@ -91,7 +102,7 @@
                 // Cache::remember() do Laravel nao cacheia valor null (reconsulta
                 // sempre nesse caso) -- guarda string vazia como sentinela pra
                 // "nunca rodou health:check ainda" continuar cacheado tambem.
-                $ultimoHealthAction = \Illuminate\Support\Facades\Cache::remember('sidebar-health-status', 300, function () {
+                $ultimoHealthAction = isset($ultimoHealthCheck) ? $ultimoHealthCheck->action : \Illuminate\Support\Facades\Cache::remember('sidebar-health-status', 300, function () {
                     return \App\Models\AuditLog::where('action', 'like', 'health.%')->orderByDesc('id')->value('action') ?? '';
                 });
                 $ultimoHealthAction = $ultimoHealthAction === '' ? null : $ultimoHealthAction;
@@ -206,9 +217,29 @@
             var menuToggle = document.getElementById('mobile-menu-toggle');
             var nav = document.getElementById('sidebar-navigation');
             if (menuToggle && nav) {
-                menuToggle.addEventListener('click', function () {
-                    nav.classList.toggle('is-open');
-                });
+                const drawer = document.getElementById('admin-navigation');
+                if (drawer) {
+                    const sidebar = nav.parentElement;
+                    const footer = sidebar.querySelector('.sidebar-footer');
+                    const mobile = window.matchMedia('(max-width: 800px)');
+                    menuToggle.setAttribute('aria-controls', drawer.id);
+                    menuToggle.setAttribute('aria-expanded', 'false');
+                    menuToggle.addEventListener('click', function () {
+                        drawer.append(nav, footer);
+                        drawer.showModal();
+                        menuToggle.setAttribute('aria-expanded', 'true');
+                    });
+                    drawer.addEventListener('close', function () {
+                        sidebar.append(nav, footer);
+                        menuToggle.setAttribute('aria-expanded', 'false');
+                        menuToggle.focus();
+                    });
+                    mobile.addEventListener('change', () => drawer.close());
+                } else {
+                    menuToggle.addEventListener('click', function () {
+                        nav.classList.toggle('is-open');
+                    });
+                }
             }
 
             // O menu da conta usa o mesmo mecanismo generico de "[data-actions-menu-toggle]"

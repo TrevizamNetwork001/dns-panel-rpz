@@ -199,7 +199,6 @@
     .recursive-dns .dns-review-mode { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0; }
     .recursive-dns .dns-review-mode span, .recursive-dns .dns-review-note { color: var(--text-soft); font-size: 12px; }
     .recursive-dns .dns-review-note { margin: 6px 0 0; }
-    .dns-inventory { --cyan: var(--dns-accent); }
     .dns-inventory.admin-endpoints-compact .admin-compact-table th:first-child { width: 31%; }
     .dns-inventory.admin-endpoints-compact .admin-compact-table th:nth-child(2) { width: 13%; }
     .dns-inventory.admin-endpoints-compact .admin-compact-table th:nth-child(3) { width: 30%; }

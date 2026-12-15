@@ -26,19 +26,20 @@ class DashboardController extends Controller
         $totalEmpresas = Empresa::where('status', 'active')->count();
         $totalServidoresAtivos = Servidor::where('status', 'active')->count();
         $totalServidoresTotal = Servidor::count();
-        $servidoresAtencao = Servidor::where('status', 'active')
-            ->where(function ($query) {
-                $query->whereNull('last_synced_at')->orWhere('last_synced_at', '<=', now()->subDays(2));
-            })
-            ->count();
+        $servidoresAtencao = Servidor::comPendenciaOperacional()->count();
         $totalListasAtivas = Lista::where('status', 'active')->count();
         $totalListasTotal = Lista::count();
         $totalDominios = Dominio::count();
         $totalDominiosAtivos = Dominio::where('ativo', true)->count();
 
         $servidores = Servidor::with('empresa')
-            ->orderByRaw('last_synced_at IS NULL, last_synced_at DESC')
-            ->take(10)
+            ->withCount(['allowedIps as ips_pendentes_count' => fn ($ips) => $ips->where('status', 'pending')])
+            ->orderByRaw("CASE WHEN status = 'active' THEN 0 ELSE 1 END")
+            ->orderByDesc('ips_pendentes_count')
+            ->orderByRaw('CASE WHEN last_synced_at IS NULL THEN 0 ELSE 1 END')
+            ->orderBy('last_synced_at')
+            ->orderBy('id')
+            ->take(4)
             ->get();
 
         $resumoEndpoints = [

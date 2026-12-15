@@ -48,9 +48,9 @@
             <div class="metric-footer">
                 <span>
                     @if ($servidoresAtencao > 0)
-                        {{ number_format($servidoresAtencao, 0, ',', '.') }} com atenção operacional
+                        <a class="inline-link" href="{{ route('servidores.index', ['situacao' => 'atencao']) }}">{{ number_format($servidoresAtencao, 0, ',', '.') }} com atenção operacional</a>
                     @else
-                        Todos operando normalmente
+                        Sem pendências nos ativos
                     @endif
                 </span>
             </div>
@@ -87,11 +87,18 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach ($servidores->take(4) as $servidor)
+                            @foreach ($servidores as $servidor)
                                 @php
                                     $dias = $servidor->diasSemSincronizar();
                                     $statusLabel = $dias === null ? 'Sem consulta' : ($dias >= 2 ? 'Atenção' : 'Normal');
                                     $statusClasse = $dias === null ? 'is-inactive' : ($dias >= 2 ? 'is-warning' : 'is-active');
+                                    if ($servidor->status !== 'active') {
+                                        $statusLabel = 'Inativo';
+                                        $statusClasse = 'is-inactive';
+                                    } elseif ($servidor->ips_pendentes_count) {
+                                        $statusLabel = 'IP pendente';
+                                        $statusClasse = 'is-warning';
+                                    }
                                 @endphp
                                 <tr>
                                     <td><a href="{{ route('servidores.show', $servidor) }}" class="table-primary-link">{{ $servidor->nome }}</a></td>
@@ -103,11 +110,11 @@
                         </tbody>
                     </table>
                 </div>
-                @if ($servidores->count() > 4)
-                    <p class="dashboard-table-footer">Mostrando 4 de {{ $servidores->count() }} endpoints</p>
+                @if ($totalServidoresTotal > 4)
+                    <p class="dashboard-table-footer">Mostrando 4 de {{ $totalServidoresTotal }} endpoints</p>
                 @endif
-                <div class="endpoint-summary" aria-label="Resumo do estado dos endpoints">
-                    <span><i class="summary-dot is-normal"></i><strong>{{ number_format($resumoEndpoints['normal'], 0, ',', '.') }}</strong> Normal</span>
+                <div class="endpoint-summary" aria-label="Resumo das consultas dos endpoints">
+                    <span><i class="summary-dot is-normal"></i><strong>{{ number_format($resumoEndpoints['normal'], 0, ',', '.') }}</strong> com consulta recente</span>
                     <span><i class="summary-dot is-warning"></i><strong>{{ number_format($resumoEndpoints['atencao'], 0, ',', '.') }}</strong> Atenção</span>
                     <span><i class="summary-dot is-muted"></i><strong>{{ number_format($resumoEndpoints['sem_consulta'], 0, ',', '.') }}</strong> Sem consulta</span>
                 </div>

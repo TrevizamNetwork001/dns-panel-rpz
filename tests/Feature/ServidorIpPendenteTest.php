@@ -177,7 +177,7 @@ class ServidorIpPendenteTest extends TestCase
         ServerAllowedIp::create(['servidor_id' => $servidor->id, 'ip_cidr' => '203.0.113.10', 'status' => 'pending']);
 
         $this->actingAs($admin)->get(route('servidores.show', $servidor))->assertOk()
-            ->assertSeeText('IP aguardando liberação')->assertSeeText('Aguardando liberação')
+            ->assertSeeText('Acesso pendente')->assertSeeText('Revisar IP')->assertSeeText('Aguardando liberação')
             ->assertSee(route('servidores.ips.approve', [$servidor, $servidor->allowedIps()->first()]), false);
 
         $this->get(route('servidores.index'))->assertOk()->assertSeeText('IP aguardando liberação');

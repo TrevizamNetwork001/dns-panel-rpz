@@ -1,0 +1,19 @@
+# Revisão do Admin de 15/12/2026
+
+O [relatório inicial](relatorio.html) contém 30 capturas de 13 telas com dados fictícios. Para ver o relatório, baixe o HTML e abra no navegador. As capturas abaixo mostram a interface após as correções.
+
+## Operação
+
+- O dashboard prioriza endpoints ativos. Dentro desse grupo, exibe primeiro os que têm mais IPs pendentes, depois os sem consulta e os que estão há mais tempo sem consultar. O contador inclui cada ativo uma única vez se houver IP pendente, ausência de consulta ou última consulta há pelo menos dois dias.
+- Em [Endpoints](depois/02-desk-servidores.jpg), pesquise por parte do nome do servidor ou da empresa e combine a busca com um filtro de situação. A paginação mantém os critérios.
+- [Revisar IP](depois/03-mob-servidores-2.jpg) abre a janela de restrição de IP. A abertura não autoriza acesso. Confira empresa e endereço antes de liberar. Uma consulta recente não garante que todos os IPs estejam liberados.
+- [Fontes](depois/04-mob-listas.jpg) usa cartões até 1100 px. O item adicional do catálogo fica separado dos totais persistidos. Os endpoints têm rótulos no celular.
+- O [menu](depois/01b-menu.jpg) abre em uma janela lateral, fecha com Esc e devolve o foco ao botão. O favicon SVG do Admin usa o escudo do painel.
+- Segurança e Configurações mostram a última verificação registrada. Em caso de vários alertas, consulte também o histórico de sete dias. A recuperação retira o destaque atual e preserva os registros antigos.
+- Auditoria inicia com filtros recolhidos e mantém os filtros aplicados visíveis. A criação de fonte ANATEL fica no topo quando o catálogo está vazio. Também foram ajustados textos, contadores e a ação de cadastro de DNS recursivo.
+
+## Instalação e validação
+
+O Dockerfile já inclui as views e os controladores. Uma instalação nova a partir desta revisão incorpora as mudanças sem migração, configuração de favicon ou dependência adicional. Em instalações existentes, reconstrua a imagem da aplicação e atualize o serviço conforme o procedimento da instalação. Mantenha os volumes e as demais opções de Compose. Para reverter, volte à imagem anterior e recarregue o Nginx se o endereço interno do serviço tiver mudado.
+
+A validação usou Laravel em contêiner isolado, SQLite temporário e Chromium em 1366 × 768 e 390 × 844. Para repetir, crie empresas de teste distintas, um endpoint sem consulta e outro com IP pendente e consulta recente. Confira o filtro do dashboard, a revisão de IP sem aprovação, o fechamento do menu, a leitura dos cartões e a aba do navegador. Simule alerta seguido de recuperação e confirme que o histórico permanece. Confira com um usuário cliente que os filtros administrativos não mudam o escopo da empresa. Os testes de regressão ficam em tests/Feature.

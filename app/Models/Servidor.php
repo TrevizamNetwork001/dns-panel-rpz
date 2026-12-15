@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -59,6 +60,15 @@ class Servidor extends Model
     public function syncLogs(): HasMany
     {
         return $this->hasMany(ServerSyncLog::class);
+    }
+
+    public function scopeComPendenciaOperacional(Builder $query): Builder
+    {
+        return $query->where('status', 'active')->where(function (Builder $q) {
+            $q->whereNull('last_synced_at')
+                ->orWhere('last_synced_at', '<=', now()->subDays(2))
+                ->orWhereHas('allowedIps', fn ($ips) => $ips->where('status', 'pending'));
+        });
     }
 
     public function diasSemSincronizar(): ?int

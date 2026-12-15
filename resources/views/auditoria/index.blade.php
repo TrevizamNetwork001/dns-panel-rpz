@@ -56,8 +56,8 @@
         </div>
     </div>
 
-    <div class="panel audit-filters">
-        <div class="panel-header"><div><h2>Encontre um evento</h2><p class="audit-help">Filtre por ação, responsável ou período.</p></div><span class="audit-section-label">Filtros</span></div>
+    <details class="panel audit-filters" @if ($query !== '' || $bucketFilter !== 'all' || $categoryFilter !== 'all' || $userFilter !== 'all' || $dataInicio !== '' || $dataFim !== '' || ! $ocultarRotina) open @endif>
+        <summary>Pesquisar e filtrar eventos</summary>
         <form action="{{ route('auditoria.index') }}" method="GET" class="audit-filter-form">
             <div class="field-group">
                 <label for="audit-search">Buscar</label>
@@ -113,7 +113,7 @@
             </div>
         </form>
         <p class="audit-window-note">Lista e indicadores: até 1.000 resultados mais recentes da busca. A severidade filtra esse conjunto.</p>
-    </div>
+    </details>
 
     <div class="panel audit-results">
         <div class="panel-header">

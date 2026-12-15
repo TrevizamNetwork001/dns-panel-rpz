@@ -4,6 +4,10 @@ Histórico das mudanças por data, agrupadas por área. Consulte o histórico Gi
 
 ## 15/12/2026
 
+### Interface administrativa
+
+- [Revisão do Admin](auditoria-admin/README.md) com prioridades no dashboard, busca de endpoints, revisão de IP, navegação móvel, favicon e separação entre saúde atual e histórico.
+
 ### Instalação independente e histórico RPZ
 
 - O aviso de recuperação passou a mostrar o percentual ocupado, o espaço livre, a capacidade total e o limite de 85%. Instalações HTTPS novas verificam o certificado público, o painel e o disco a cada 30 minutos. O teste de recuperação simula a API do Telegram e confirma que a mensagem não se repete.

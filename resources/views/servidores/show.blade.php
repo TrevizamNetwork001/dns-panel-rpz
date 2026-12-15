@@ -32,7 +32,7 @@
         </div>
         <div class="page-actions">
             @if ($servidor->tipo_dns === 'unbound')
-                <a href="#rpz-manual-sync" class="button button-primary endpoint-sync-action" data-open-sync title="Abrir instruções para sincronizar no servidor DNS"><x-ui-icon name="refresh" size="19" />Sincronizar agora</a>
+                <a href="#rpz-manual-sync" class="button {{ auth()->user()->isAdmin() && $ipsPendentes->isNotEmpty() ? 'button-secondary' : 'button-primary' }} endpoint-sync-action" data-open-sync title="Abrir instruções para sincronizar no servidor DNS"><x-ui-icon name="refresh" size="19" />Sincronizar agora</a>
             @endif
             <a href="{{ route('servidores.edit', $servidor) }}" class="button button-secondary"><x-ui-icon name="pencil" size="18" />Editar</a>
         </div>
@@ -40,7 +40,10 @@
 
     @if (auth()->user()->isAdmin() && $ipsPendentes->isNotEmpty())
         <div class="alert-error" role="alert">
-            Este servidor tem <strong>IP aguardando liberação</strong>: {{ $ipsPendentes->pluck('ip_cidr')->join(', ') }}. Libere em "Restrição de IP", mais abaixo, para o Unbound do cliente receber a zona.
+            <div class="pending-review">
+                <span><strong>Acesso pendente</strong> · {{ $ipsPendentes->pluck('ip_cidr')->join(', ') }}</span>
+                <button type="button" class="button button-primary" data-endpoint-dialog="endpoint-ips">Revisar IP</button>
+            </div>
         </div>
     @elseif (! auth()->user()->isAdmin() && $ipsAtivos->isEmpty())
         <div class="alert-error" role="alert">
@@ -68,7 +71,7 @@
     <div class="details-grid endpoint-overview admin-endpoint-detail">
         <div class="panel details-card-wide admin-endpoint-status">
                 @php
-                    $estadoOperacional = $diasSemConsulta === null ? 'Sem consulta' : ($diasSemConsulta >= 2 ? 'Atenção' : 'Normal');
+                    $estadoOperacional = $diasSemConsulta === null ? 'Sem consulta' : ($diasSemConsulta >= 2 ? 'Atenção' : (auth()->user()->isAdmin() ? 'Consulta recente' : 'Normal'));
                     $classeOperacional = $diasSemConsulta === null ? 'is-muted' : ($diasSemConsulta >= 2 ? 'is-warning' : 'is-active');
                 @endphp
                 <div class="endpoint-detail-statuses">
@@ -86,7 +89,7 @@
 
         <div class="endpoint-left-column">
         <div class="panel endpoint-lists-card">
-            <div class="panel-header"><div class="endpoint-card-title"><x-ui-icon name="link" size="26" /><div><h2>Listas vinculadas</h2><p class="endpoint-detail-note">{{ $servidor->listas->count() }} listas vinculadas</p></div></div><button type="button" class="button button-secondary" data-endpoint-dialog="endpoint-lists"><x-ui-icon name="list" size="16" />Ver listas<x-ui-icon name="chevron" size="13" /></button></div>
+            <div class="panel-header"><div class="endpoint-card-title"><x-ui-icon name="link" size="26" /><div><h2>Listas vinculadas</h2><p class="endpoint-detail-note">{{ $servidor->listas->count() }} {{ auth()->user()->isAdmin() && $servidor->listas->count() === 1 ? 'lista vinculada' : 'listas vinculadas' }}</p></div></div><button type="button" class="button button-secondary" data-endpoint-dialog="endpoint-lists"><x-ui-icon name="list" size="16" />Ver listas<x-ui-icon name="chevron" size="13" /></button></div>
             <div class="endpoint-tags">
                 @forelse ($servidor->listas->take(3) as $lista)
                     <span class="endpoint-tag" title="{{ $lista->nome }}">{{ $lista->nome }}</span>
@@ -97,7 +100,7 @@
             </div>
         </div>
         <dialog id="endpoint-lists" class="endpoint-drawer" aria-labelledby="endpoint-lists-title">
-            <div class="panel-header endpoint-drawer-heading"><div class="endpoint-card-title"><x-ui-icon name="link" size="27" /><div><h2 id="endpoint-lists-title">Listas vinculadas</h2><p class="endpoint-detail-note">{{ $servidor->listas->count() }} listas vinculadas a este servidor</p></div></div><button type="button" class="endpoint-dismiss" data-close-dialog aria-label="Fechar listas"><x-ui-icon name="x" size="20" /></button></div>
+            <div class="panel-header endpoint-drawer-heading"><div class="endpoint-card-title"><x-ui-icon name="link" size="27" /><div><h2 id="endpoint-lists-title">Listas vinculadas</h2><p class="endpoint-detail-note">{{ $servidor->listas->count() }} {{ auth()->user()->isAdmin() && $servidor->listas->count() === 1 ? 'lista vinculada' : 'listas vinculadas' }} a este servidor</p></div></div><button type="button" class="endpoint-dismiss" data-close-dialog aria-label="Fechar listas"><x-ui-icon name="x" size="20" /></button></div>
             @if (session('status'))<div class="alert-success" style="margin:0 0 14px">{{ session('status') }}</div>@endif
             @if (! auth()->user()->isAdmin() && $listasDisponiveis->isNotEmpty())
                 <form action="{{ route('servidores.listas.attach', [$servidor, '__lista__']) }}" method="POST" class="endpoint-lists-actions" onsubmit="this.action = this.action.replace('__lista__', this.lista_id.value); return this.lista_id.value !== '';">
@@ -166,7 +169,7 @@
         @if (auth()->user()->isAdmin())
         <div class="panel endpoint-ip-card">
             <div class="panel-header">
-                <div class="endpoint-card-title"><x-ui-icon name="shield" size="26" /><div><h2>Restrição de IP</h2><p class="endpoint-detail-note">{{ $ipsAtivos->count() }} IPs autorizados</p></div></div>
+                <div class="endpoint-card-title"><x-ui-icon name="shield" size="26" /><div><h2>Restrição de IP</h2><p class="endpoint-detail-note">{{ $ipsAtivos->count() }} {{ $ipsAtivos->count() === 1 ? 'IP autorizado' : 'IPs autorizados' }}</p></div></div>
                 <button type="button" class="button button-secondary" data-endpoint-dialog="endpoint-ips"><x-ui-icon name="settings" size="16" />Gerenciar IPs</button>
             </div>
             <div class="endpoint-tags">
@@ -174,12 +177,12 @@
                     <span class="endpoint-tag endpoint-ip-tag">{{ $ip->ip_cidr }}<small>{{ str_contains($ip->ip_cidr, ':') ? 'IPv6' : 'IPv4' }}</small></span>
                 @endforeach
                 @if ($ipsAtivos->count() > 3)<span class="endpoint-tag">+{{ $ipsAtivos->count() - 3 }}</span>@endif
-                @if ($ipsPendentes->isNotEmpty())<span class="status-pill is-warning">{{ $ipsPendentes->count() }} pendentes</span>@endif
+                @if ($ipsPendentes->isNotEmpty())<span class="status-pill is-warning">{{ $ipsPendentes->count() }} {{ $ipsPendentes->count() === 1 ? 'pendente' : 'pendentes' }}</span>@endif
             </div>
         </div>
         <dialog id="endpoint-ips" class="endpoint-drawer endpoint-ip-drawer" aria-labelledby="endpoint-ips-title">
             <div class="panel-header endpoint-drawer-heading">
-                <div class="endpoint-card-title"><x-ui-icon name="shield" size="27" /><div><h2 id="endpoint-ips-title">Restrição de IP</h2><p class="endpoint-detail-note">{{ $ipsAtivos->count() }} autorizados · {{ $ipsPendentes->count() }} aguardando liberação</p></div></div>
+                <div class="endpoint-card-title"><x-ui-icon name="shield" size="27" /><div><h2 id="endpoint-ips-title">Restrição de IP</h2><p class="endpoint-detail-note">{{ $ipsAtivos->count() }} {{ $ipsAtivos->count() === 1 ? 'autorizado' : 'autorizados' }} · {{ $ipsPendentes->count() }} aguardando liberação</p></div></div>
                 <button type="button" class="endpoint-dismiss" data-close-dialog aria-label="Fechar gerenciamento de IPs"><x-ui-icon name="x" size="20" /></button>
             </div>
             @if (session('status'))<div class="alert-success" style="margin:0 0 14px">{{ session('status') }}</div>@endif
@@ -247,7 +250,7 @@
             <div class="field-group">
                 <label>{{ $usesCompanyEndpoint ? 'URL curta' : 'URL do feed de fallback' }}</label>
                 <div class="endpoint-secret-row">
-                    <input class="endpoint-code-field" id="detail-rpz-url" type="text" value="{{ $isMikrotik ? $mikrotikUrl : $rpzUrl }}" readonly spellcheck="false">
+                    <input class="endpoint-code-field" id="detail-rpz-url" aria-label="URL de distribuição" type="text" value="{{ $isMikrotik ? $mikrotikUrl : $rpzUrl }}" readonly spellcheck="false">
                     <button type="button" class="button button-secondary" data-endpoint-copy="detail-rpz-url" aria-live="polite">Copiar</button>
                 </div>
             </div>
@@ -368,7 +371,9 @@ systemctl restart unbound</pre>
             var endpointConfigSnippet = @json($isMikrotik ? $mikrotikConfig : $configSnippet);
             document.querySelectorAll('[data-endpoint-dialog]').forEach(function (button) {
                 button.addEventListener('click', function () {
-                    document.getElementById(button.dataset.endpointDialog).showModal();
+                    var drawer = document.getElementById(button.dataset.endpointDialog);
+                    drawer.returnFocus = button;
+                    drawer.showModal();
                     history.replaceState(null, '', '#' + button.dataset.endpointDialog);
                 });
             });
@@ -382,7 +387,7 @@ systemctl restart unbound</pre>
                     if (window.location.hash === '#' + dialog.id) {
                         history.replaceState(null, '', window.location.pathname + window.location.search);
                     }
-                    var trigger = document.querySelector('[data-endpoint-dialog="' + dialog.id + '"]');
+                    var trigger = dialog.returnFocus || document.querySelector('[data-endpoint-dialog="' + dialog.id + '"]');
                     if (!document.querySelector('dialog.endpoint-drawer[open]')) {
                         trigger?.focus({ preventScroll: true });
                     }

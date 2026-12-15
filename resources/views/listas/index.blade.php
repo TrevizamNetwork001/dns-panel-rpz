@@ -10,7 +10,7 @@
         <div>
             @if(auth()->user()->isAdmin())<div class="page-eyebrow"><x-ui-icon name="list" size="14" />Fontes de proteção</div>@endif
             <h1>{{ auth()->user()->isAdmin() ? 'Fontes' : 'Listas' }}</h1>
-            <p>{{ $listas->total() }} cadastradas · {{ $listasAtivas }} ativas</p>
+            <p>{{ $cadastradas }} {{ $cadastradas === 1 ? 'cadastrada' : 'cadastradas' }} · {{ $listasAtivas }} {{ $listasAtivas === 1 ? 'ativa' : 'ativas' }} @if ($listas->total() > $cadastradas) · 1 adicional no catálogo @endif</p>
         </div>
         <div class="page-actions">
             @if (auth()->user()->isAdmin())
@@ -63,27 +63,27 @@
                                 $ultimaAtualizacao = $datas[$lista->getKey()];
                             @endphp
                             <tr>
-                                <td @class(['admin-fontes-name' => auth()->user()->isAdmin()])>
+                                <td data-label="Nome" @class(['admin-fontes-name' => auth()->user()->isAdmin()])>
                                     <a href="{{ route('listas.show', $lista) }}" class="table-primary-link">{{ $lista->nome }}</a>
                                     @if ($lista->descricao)<small class="lista-descricao" style="display:block;margin-top:2px;color:var(--text-muted);font-size:11px;line-height:1.4">{{ $lista->descricao }}</small>@endif
                                 </td>
-                                <td><span class="status-pill {{ $tipoClasse }}">{{ $tipo }}</span></td>
+                                <td data-label="Tipo"><span class="status-pill {{ $tipoClasse }}">{{ $tipo }}</span></td>
                                 @if (auth()->user()->isAdmin())
-                                <td>{{ $lista->empresa?->nome ?? 'Catálogo (todas)' }}</td>
+                                <td data-label="Empresa · Escopo">{{ $lista->empresa?->nome ?? 'Catálogo (todas)' }}</td>
                                 @endif
-                                <td class="table-mono">{{ number_format($lista->dominios_ativos_count, 0, ',', '.') }}</td>
+                                <td data-label="Entradas ativas" class="table-mono">{{ number_format($lista->dominios_ativos_count, 0, ',', '.') }}</td>
                                 @if (auth()->user()->isAdmin())
-                                <td class="table-mono">
+                                <td data-label="Última atualização" class="table-mono">
                                     <time datetime="{{ $ultimaAtualizacao?->toIso8601String() }}" title="{{ $ultimaAtualizacao?->format('d/m/Y H:i:s') ?? 'Sem atualização' }}">
                                         {{ \App\Http\Controllers\DashboardController::relativoPt($ultimaAtualizacao) }}
                                     </time>
                                 </td>
-                                <td>
+                                <td data-label="Status">
                                     <span class="status-pill @if($lista->status === 'active') is-active @else is-inactive @endif">
                                         {{ $lista->status === 'active' ? 'Ativa' : 'Inativa' }}
                                     </span>
                                 </td>
-                                <td>
+                                <td data-label="Ações">
                                     <x-actions-menu label="Ações da fonte {{ $lista->nome }}">
                                             <a href="{{ route('listas.show', $lista) }}" class="actions-menu-item">Ver detalhes</a>
                                             <a href="{{ route('listas.edit', $lista) }}" class="actions-menu-item">Editar</a>

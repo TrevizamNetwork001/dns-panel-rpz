@@ -88,7 +88,7 @@ class AdminSecurityPresentationTest extends TestCase
             ->assertSeeText('alvo@example.com')->assertSeeText('sshd')
             ->assertSee('title="Tentativa de login falhou para alvo@example.com"', false)
             ->assertSeeText('Bloqueado')->assertSeeText('Desbloqueado')
-            ->assertSeeText('requer atenção')->assertSeeText('Estado de saúde registrado');
+            ->assertSeeText('Alerta de saúde')->assertSeeText('Últimos 7 dias')->assertSeeText('Estado de saúde registrado');
         $dom = new \DOMDocument;
         @$dom->loadHTML('<?xml encoding="UTF-8">'.$response->getContent());
         $xpath = new \DOMXPath($dom);

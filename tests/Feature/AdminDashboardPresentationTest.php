@@ -31,7 +31,7 @@ class AdminDashboardPresentationTest extends TestCase
             ->assertSee('Dashboard RPZ')
             ->assertSee('1.001')
             ->assertSee('Endpoint ativo')
-            ->assertSeeText('1 Normal')
+            ->assertSeeText('1 com consulta recente')
             ->assertSeeText('Fontes ativas')
             ->assertDontSeeText('Fontes de bloqueio')
             ->assertDontSee('dashboard-sources-table')
@@ -93,7 +93,7 @@ class AdminDashboardPresentationTest extends TestCase
         $this->actingAs($admin)->get(route('dashboard'))
             ->assertOk()
             ->assertSee('<span class="metric-label">Endpoint ativo</span>', false)
-            ->assertSee('Todos operando normalmente');
+            ->assertSee('Sem pendências nos ativos');
     }
 
     public function test_admin_dashboard_limits_recent_activity_to_five_events(): void

@@ -14,6 +14,9 @@
         <a href="{{ route('auditoria.index', ['q' => 'auth.']) }}" class="button button-secondary"><x-ui-icon name="list" size="16" />Ver auditoria</a>
     </div>
 
+    @if ($ultimoHealthCheck && $ultimoHealthCheck->action !== 'health.ok')
+        @include('partials.admin-health')
+    @endif
     <nav class="security-navigation" aria-label="Seções de segurança">
         <a href="#security-active-heading"><x-ui-icon name="shield" size="16" />Bloqueios ativos</a>
         <a href="#security-login-heading"><x-ui-icon name="lock" size="16" />Tentativas de acesso</a>
@@ -53,11 +56,11 @@
 
         <div class="metric-card">
             <div class="metric-card-header">
-                <div class="metric-icon @if($alertasSaude->isEmpty()) green @else amber @endif">
+                <div class="metric-icon @if($ultimoHealthCheck?->action === 'health.ok') green @else amber @endif">
                     <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
                 </div>
             </div>
-            <div class="metric-value">{{ ! $ultimoHealthCheck ? 'Sem dados' : ($alertasSaude->isEmpty() ? 'OK' : $alertasSaude->count()) }}</div>
+            <div class="metric-value">{{ ! $ultimoHealthCheck ? 'Sem dados' : ($ultimoHealthCheck->action === 'health.ok' ? 'OK' : 'Alerta') }}</div>
             <div class="metric-label">
                 Saúde
                 @if ($ultimoHealthCheck)
@@ -88,8 +91,8 @@
     @if ($alertasSaude->isNotEmpty())
     <div class="panel security-health-alerts" style="margin-bottom:14px">
         <div class="panel-header">
-            <h2>Alertas de saúde do servidor</h2>
-            <span class="security-status">requer atenção</span>
+            <h2>Histórico de alertas de saúde</h2>
+            <span class="security-status">Últimos 7 dias</span>
         </div>
         <ul class="security-stream" aria-label="Alertas de saúde">
             @foreach ($alertasSaude as $alerta)

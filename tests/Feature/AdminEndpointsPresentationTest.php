@@ -28,13 +28,36 @@ class AdminEndpointsPresentationTest extends TestCase
         $response->assertOk()
             ->assertSee('agora mesmo')
             ->assertSee('há 3 dias')
-            ->assertSee('Normal')
+            ->assertSee('Consulta recente')
             ->assertSee('Atenção')
             ->assertSee('Sem consulta')
             ->assertSee('Ativo no painel')
             ->assertSee('Inativo no painel')
             ->assertSee('Ver detalhes')
             ->assertSee('actions-menu-item-danger');
+    }
+
+    public function test_pending_ip_appears_before_recent_endpoints_and_filters_are_admin_only(): void
+    {
+        $empresa = Empresa::factory()->create(['nome' => 'Provedor Azul']);
+        $outra = Empresa::factory()->create(['nome' => 'Provedor Verde']);
+        $pending = Servidor::factory()->for($empresa)->create([
+            'nome' => 'rpz-azul', 'status' => 'active', 'last_synced_at' => now()->subHour(),
+        ]);
+        $pending->allowedIps()->create(['status' => 'pending', 'ip_cidr' => '192.0.2.1']);
+        Servidor::factory()->for($outra)->count(12)->create(['status' => 'active', 'last_synced_at' => now()]);
+
+        $this->actingAs(User::factory()->admin()->create())->get(route('dashboard'))
+            ->assertOk()->assertSeeText('IP pendente')->assertSeeText('1 com atenção operacional')
+            ->assertSee('rel="icon"', false)
+            ->assertViewHas('servidores', fn ($rows) => $rows->first()->is($pending));
+
+        $url = route('servidores.index', ['q' => 'Azul', 'situacao' => 'ip']);
+        $this->get($url)->assertOk()->assertSeeText('rpz-azul')
+            ->assertViewHas('servidores', fn ($rows) => $rows->total() === 1);
+        $this->actingAs(User::factory()->cliente($outra)->create())->get($url)
+            ->assertOk()->assertDontSeeText('rpz-azul')->assertDontSee('rel="icon"', false)
+            ->assertViewHas('servidores', fn ($rows) => $rows->total() === 12);
     }
 
     public function test_admin_form_has_supported_dns_types_secure_access_controls_and_real_source_types(): void

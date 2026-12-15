@@ -11,7 +11,7 @@
             <h1>DNS Recursivo</h1>
 
         </div>
-        <a class="button dns-primary" href="{{ route('dns-recursivo.create') }}"><x-ui-icon name="plus" />Novo servidor</a>
+        <a class="button button-primary" href="{{ route('dns-recursivo.create') }}"><x-ui-icon name="plus" />Novo servidor</a>
     </div>
 
     <div class="dns-management-grid dns-dashboard-summary">

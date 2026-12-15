@@ -45,6 +45,9 @@
                 @if (auth()->user()->isAdmin())
                     <div class="field-group">
                         <label for="empresa_id">Empresa</label>
+                        @if (! $servidor->exists && $listasDisponiveis->isEmpty())
+                            <small>Após salvar, edite o endpoint para escolher as fontes disponíveis para esta empresa.</small>
+                        @endif
                         <select class="form-control" id="empresa_id" name="empresa_id" required>
                             <option value="">-- selecione --</option>
                             @foreach ($empresas as $empresa)

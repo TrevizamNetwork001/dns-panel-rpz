@@ -11,12 +11,12 @@
     $watch = array_values(array_filter(explode(',', request('watch','')), fn($id) => ctype_digit($id)));
 @endphp
 <div class="source-tools anatel-central">
-<div class="page-heading"><div><div class="page-eyebrow">ANATEL / PDF</div><h1>Central de importação</h1><p>Envie os arquivos, revise os domínios e publique na fonte.</p></div>@if($selected)<div class="page-actions"><a class="button button-secondary" href="{{ route('listas.show',$selected) }}">Voltar à fonte</a></div>@endif</div>
+<div class="page-heading"><div><div class="page-eyebrow">ANATEL / PDF</div><h1>Central de importação</h1><p>Envie os arquivos, revise os domínios e publique na fonte.</p></div>@if($selected)<div class="page-actions"><a class="button button-secondary" href="{{ route('listas.show',$selected) }}">Voltar à fonte</a></div>@else<a href="{{ route('listas.create', ['origem' => 'anatel']) }}" class="button button-primary">Criar fonte ANATEL</a>@endif</div>
 <div class="anatel-central-grid">
 <section class="panel">
 <div class="panel-header"><h2>Importar arquivos</h2></div>
 @if($listas->isEmpty())
-<div class="empty-state"><span>Crie uma fonte ANATEL para começar.</span><a href="{{ route('listas.create',['origem'=>'anatel']) }}" class="button button-primary">Criar fonte ANATEL</a></div>
+<div class="empty-state"><span>Crie uma fonte ANATEL para começar.</span></div>
 @else
 <form action="{{ route('anatel.dashboard.store') }}" method="POST" enctype="multipart/form-data" class="source-exclusion-form">@csrf
 <div class="field-group"><label for="lista_id">Fonte de destino</label><select class="form-control" id="lista_id" name="lista_id" required>@foreach($listas as $lista)<option value="{{ $lista->id }}" @selected($selected?->id === $lista->id)>{{ $lista->nome }}</option>@endforeach</select>@error('lista_id')<span class="source-field-error">{{ $message }}</span>@enderror</div>

@@ -50,12 +50,12 @@ class ListaController extends Controller
     private function adminSources(): View
     {
         $fontes = Lista::query()->orderBy('nome')->orderByDesc('id')->get();
+        $cadastradas = $fontes->count();
         $listasAtivas = $fontes->where('status', 'active')->count();
         $botnet = BotnetRpzPublication::status();
 
         if (! $fontes->contains(fn (Lista $lista) => $lista->isBotnetC2())) {
             $fontes->push(new Lista(['fonte_externa' => Lista::BOTNET_C2]));
-            $listasAtivas += (int) ($botnet['publishedAt'] !== null);
         }
 
         $datas = $fontes->mapWithKeys(fn (Lista $lista) => [
@@ -71,7 +71,7 @@ class ListaController extends Controller
             'path' => LengthAwarePaginator::resolveCurrentPath(),
         ]);
 
-        return view('listas.index', compact('listas', 'listasAtivas', 'datas', 'botnet'));
+        return view('listas.index', compact('listas', 'listasAtivas', 'datas', 'botnet', 'cadastradas'));
     }
 
     public function create(): View

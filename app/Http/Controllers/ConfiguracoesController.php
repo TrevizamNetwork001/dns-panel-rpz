@@ -37,6 +37,7 @@ class ConfiguracoesController extends Controller
         }
 
         return response()->view('configuracoes.index', [
+            'ultimoHealthCheck' => AuditLog::where('action', 'like', 'health.%')->latest('id')->first(),
             'hermesConfigured' => $hermesHash !== null,
             'hermesToken' => $token,
             'telegram' => $telegram->config(),

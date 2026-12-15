@@ -39,7 +39,7 @@
         <div>
             @if(auth()->user()->isAdmin())<div class="page-eyebrow"><x-ui-icon name="lock" size="14" />Gestão de acessos</div>@endif
             <h1>Usuários</h1>
-            <p>{{ $usuarios->total() }} cadastrados</p>
+            <p>{{ $usuarios->total() }} {{ $usuarios->total() === 1 ? 'cadastrado' : 'cadastrados' }}</p>
         </div>
         <div class="page-actions">
             <a href="{{ route('usuarios.create') }}" class="button button-primary">+ Novo usuário</a>
