@@ -22,4 +22,8 @@ A validação usou Laravel em contêiner isolado, SQLite temporário e Chromium 
 
 A lista administrativa voltou ao formato compacto. O indicador “Normal” significa consulta recente. A autorização de IP é independente e continua sinalizada separadamente. Use **Filtros** ao lado de **Novo endpoint** para pesquisar por nome, empresa ou situação. Os filtros permanecem abertos quando a URL contém uma busca ou situação ativa. Use **Limpar** para voltar à lista completa.
 
-A captura anterior de Endpoints mostra a primeira revisão. No ajuste posterior, o título passou de 32 para 26 px em 1366 × 768. No cenário de seis endpoints fictícios, uma linha comum passou de 98 para 71 px. Couberam seis registros completos onde cabiam três. O teste em Chromium cobriu as larguras de 320, 390, 1280 e 1366 px, incluindo abertura e fechamento dos filtros, foco no campo de busca e persistência da situação selecionada.
+O ajuste de espaçamento usa a captura atualizada abaixo. Na primeira compactação, o título passou de 32 para 26 px em 1366 × 768. No cenário de seis endpoints fictícios, uma linha comum passou de 98 para 71 px. Couberam seis registros completos onde cabiam três. O teste em Chromium cobriu as larguras de 320, 390, 1280 e 1366 px, incluindo abertura e fechamento dos filtros, foco no campo de busca e persistência da situação selecionada.
+
+## Espaçamento de Status e Ações
+
+A [captura atual de Endpoints](depois/02-desk-servidores.jpg) mostra as colunas Status e Ações centralizadas com 150 e 96 px de largura. Em Chromium, o intervalo entre “Normal” e o lápis passou de 182 para 51 px em 1366 px e de 308 para 51 px em 1920 px. O teste também cobriu 1024 e 1280 px e os cartões móveis em 320 e 390 px. O lápis e a opção Editar do menu abrem o mesmo formulário.

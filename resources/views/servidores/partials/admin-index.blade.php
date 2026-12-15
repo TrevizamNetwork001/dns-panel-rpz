@@ -7,6 +7,17 @@
     .rpz-inventory .endpoint-filters[hidden] { display: none; }
     .rpz-inventory .endpoint-filters label { font-size: 12px; }
     .page-content.admin-refined .rpz-inventory .status-pill { font-size: 11px; padding: 3px 7px; }
+    @media (min-width: 601px) {
+        .rpz-inventory .admin-compact-table { --inventory-space: calc(100% - 246px); }
+        .page-content.admin-refined .rpz-inventory .admin-compact-table th:first-child { width: auto; }
+        .rpz-inventory .admin-compact-table th:nth-child(2) { width: calc(var(--inventory-space) * .25); }
+        .rpz-inventory .admin-compact-table th:nth-child(3) { width: calc(var(--inventory-space) * .18); }
+        .rpz-inventory .admin-compact-table th:nth-child(4) { width: calc(var(--inventory-space) * .25); }
+        .page-content.admin-refined .rpz-inventory .admin-compact-table th:nth-child(5) { width: 150px; text-align: center; }
+        .page-content.admin-refined .rpz-inventory .admin-compact-table th:last-child { width: 96px; text-align: center; }
+        .rpz-inventory .admin-compact-table .endpoint-status-stack { align-items: center; text-align: center; }
+        .rpz-inventory .admin-compact-actions { justify-content: center; }
+    }
     @media (min-width: 701px) {
         .page-content.admin-refined .rpz-inventory .admin-compact-table td { padding: 12px; }
         .page-content.admin-refined .rpz-inventory .admin-compact-table th { padding: 11px 12px; font-size: 11px; }
@@ -59,7 +70,7 @@
             <div class="empty-state empty-state-large"><x-ui-icon name="server" size="32" /><div><strong>Nenhum endpoint encontrado</strong><span>Confira os filtros ou cadastre um endpoint.</span></div></div>
         @else
             <div class="table-responsive"><table class="data-table admin-compact-table">
-                <thead><tr><th>Nome</th><th>Tipo</th><th>Listas</th><th>Última consulta</th><th>Status</th><th class="table-actions-column">Ações</th></tr></thead>
+                <thead><tr><th>Nome</th><th>Tipo</th><th>Listas</th><th>Última consulta</th><th>Status</th><th>Ações</th></tr></thead>
                 <tbody>
                 @foreach ($servidores as $servidor)
                     @php $dias = $servidor->diasSemSincronizar(); $estadoLabel = $dias === null ? 'Sem consulta' : ($dias >= 2 ? 'Atenção' : 'Normal'); $estadoClasse = $dias === null ? 'is-muted' : ($dias >= 2 ? 'is-warning' : 'is-active'); @endphp
