@@ -5,7 +5,6 @@ use App\Models\Lista;
 use App\Services\BotnetRpzPublication;
 use App\Services\RpzDirtyMarker;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
 
 
@@ -29,10 +28,8 @@ Artisan::command('rpz:botnet-catalog {empresa}', function (): void {
 })->purpose('Disponibiliza a fonte botnet.cl no catálogo da empresa');
 
 Artisan::command('rpz:botnet-refresh', function (RpzDirtyMarker $dirty): void {
-    $rules = BotnetRpzPublication::rules();
-    $hash = hash('sha256', implode("\n", $rules));
-    $key = 'rpz:botnet-catalog:hash';
-    if (Cache::get($key) === $hash) {
+    $hash = BotnetRpzPublication::pendingHash();
+    if ($hash === null) {
         return;
     }
 
@@ -40,7 +37,9 @@ Artisan::command('rpz:botnet-refresh', function (RpzDirtyMarker $dirty): void {
         $dirty->markForList($id);
     }
 
-    Cache::forever($key, $hash);
+    BotnetRpzPublication::markRefreshed($hash);
 })->purpose('Atualiza as zonas vinculadas quando a publicação botnet.cl muda');
 
-Schedule::command('rpz:botnet-refresh')->everyMinute()->when(fn () => is_file(BotnetRpzPublication::path()))->withoutOverlapping(10);
+Schedule::command('rpz:botnet-refresh')->everyMinute()
+    ->when(fn (): bool => BotnetRpzPublication::needsRefresh())
+    ->withoutOverlapping(10);

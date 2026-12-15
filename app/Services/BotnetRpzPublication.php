@@ -3,12 +3,60 @@
 namespace App\Services;
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 
 class BotnetRpzPublication
 {
     public const POLL_MINUTES = 40;
 
     public const FEED_URL = 'https://botnet.cl/api/v2/c2';
+
+    private const CATALOG_HASH = 'rpz:botnet-catalog:hash';
+
+    public static function pendingHash(): ?string
+    {
+        $hash = hash('sha256', implode("\n", self::rules()));
+
+        return Cache::get(self::CATALOG_HASH) === $hash ? null : $hash;
+    }
+
+    public static function needsRefresh(): bool
+    {
+        if (! is_file(self::path())) {
+            return false;
+        }
+
+        try {
+            return self::pendingHash() !== null;
+        } catch (\RuntimeException) {
+            // O comando registra o erro sem interromper os outros filtros do agendador.
+            return true;
+        }
+    }
+
+    public static function markRefreshed(string $hash): void
+    {
+        Cache::forever(self::CATALOG_HASH, $hash);
+    }
+
+    /** O download tem uma única execução por vez, protegida por withoutOverlapping. */
+    public static function recordPoll(bool $success): void
+    {
+        $path = storage_path('logs/botnet-c2.json');
+        $now = now();
+        $cutoff = $now->getTimestamp() - 86400;
+        $rows = is_file($path) ? json_decode(File::get($path), true) : [];
+        $recent = [];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $at = $row['timestamp'] ?? null;
+            if (is_int($at) && $at > $cutoff && $at < $now->getTimestamp() && is_bool($row['success'] ?? null)) {
+                $recent[] = ['timestamp' => $at, 'success' => $row['success']];
+            }
+        }
+        $recent[] = ['timestamp' => $now->getTimestamp(), 'success' => $success];
+        File::replace($path, json_encode($recent, JSON_THROW_ON_ERROR)."\n", 0640);
+    }
 
     public static function path(): string
     {

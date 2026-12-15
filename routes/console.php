@@ -36,6 +36,8 @@ Schedule::exec('/usr/bin/python3 '.escapeshellarg(base_path('scripts/update-botn
     ->everyMinute()
     // Minutos desde a época Unix mantêm o intervalo na virada da hora.
     ->when(fn (): bool => intdiv(now()->getTimestamp(), 60) % BotnetRpzPublication::POLL_MINUTES === 0)
-    ->withoutOverlapping(5);
+    ->withoutOverlapping(5)
+    ->onSuccess(fn () => BotnetRpzPublication::recordPoll(true))
+    ->onFailure(fn () => BotnetRpzPublication::recordPoll(false));
 
 require __DIR__.'/botnet-catalog-console.php';

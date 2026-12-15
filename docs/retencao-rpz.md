@@ -128,3 +128,20 @@ A instalação limpa pelo script baixado do GitHub foi validada em 15/12/2026, e
 Foram conferidas novamente as 15 versões atuais disponíveis, todas em formato original e com SHA-256 correto. A zona 8 permaneceu sem intervenção. O processo usou até uma CPU na primeira carga e voltou ao limite normal de 0,25 CPU. Os contêineres, imagens e volumes do laboratório de instalação foram removidos.
 
 Na leitura final, o painel indicou 30,3% de uso e 68,51 GiB livres, com ganho líquido de 53,77 GiB desde o alerta inicial. A economia dos arquivos e a variação líquida do disco são medições diferentes, pois houve builds e gravações simultâneas. O painel, o gateway e o Nginx passaram nas verificações. A rota pública /up retornou HTTP 200.
+
+### Downloads da Botnet C2
+
+A cada tentativa concluída do download agendado, o painel atualiza `storage/logs/botnet-c2.json`. Cada item contém apenas o horário de conclusão em segundos Unix (`timestamp`) e o resultado (`success`). Um resultado positivo confirma a execução do atualizador, inclusive quando a lista não mudou. O horário de publicação do arquivo pode permanecer igual nesse caso.
+
+A rotina descarta registros com 24 horas ou mais ao gravar o próximo resultado, mesmo se o download falhar. Se o agendador parar, a limpeza será retomada quando um download agendado terminar. O arquivo fica no volume de armazenamento, fora da área pública. Para conferir as tentativas em uma instalação independente, execute na raiz da instalação
+
+```bash
+docker compose --env-file .env.install -f compose.install.yml exec -T scheduler php -r '
+foreach (json_decode(file_get_contents("storage/logs/botnet-c2.json"), true, 512, JSON_THROW_ON_ERROR) as $row) {
+    echo gmdate("Y-m-d H:i:s", $row["timestamp"]), " UTC ", $row["success"] ? "OK" : "FALHA", PHP_EOL;
+}'
+```
+
+Antes da primeira execução o arquivo ainda não existe. O agendador verifica o conteúdo local a cada minuto sem iniciar um processo de atualização para regras já processadas. Se o processamento falhar, o hash anterior permanece em cache e a próxima verificação pode tentar de novo. Os logs gerais do Docker, a auditoria, o gráfico da fonte e as versões RPZ seguem suas próprias políticas de retenção.
+
+Validação em 15/12/2026 com 111 testes e 751 asserções. Os testes simulam o vencimento de registros de sucesso e falha, preservam o histórico e o log de segurança e conferem que a verificação local pula regras já processadas. Em produção, a consulta agendada das 11h40 de Brasília terminou com sucesso e detectou a remoção de um IP.
