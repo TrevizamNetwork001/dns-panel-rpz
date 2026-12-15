@@ -207,6 +207,76 @@ class AuditLog extends Model
         return $targetId !== null ? "{$label} #{$targetId}" : $label;
     }
 
+    /**
+     * Resumos exclusivos da auditoria administrativa. Registros fora dos formatos
+     * conhecidos seguem a apresentação completa para preservar o contexto.
+     *
+     * @return array{string, list<string|null>}|null
+     */
+    public function adminSummary(?string $targetName, ?string $zoneServer): ?array
+    {
+        $text = (string) $this->description;
+        $ip = $this->ip_address && ! in_array($this->ip_address, ['127.0.0.1', '::1'], true)
+            ? 'IP '.$this->ip_address : null;
+        $by = $this->user ? 'Por '.$this->user->name : null;
+        $number = static fn ($value) => number_format((int) $value, 0, ',', '.');
+
+        if (in_array($this->action, ['security.ip_banned', 'security.ip_unbanned'], true)
+            && preg_match('/^IP (\S+) (desbloqueado|bloqueado) pelo fail2ban \(jail ([^)]+)\)( após tentativas de força bruta)?$/u', $text, $m)
+            && filter_var($m[1], FILTER_VALIDATE_IP)) {
+            $service = $m[3] === 'sshd' ? 'SSH' : $m[3];
+
+            return ['IP '.$m[2].' · '.$m[1], ['Fail2ban', $service, isset($m[4]) ? 'Tentativas de força bruta' : null]];
+        }
+
+        if (in_array($this->action, ['auth.login', 'auth.logout'], true)
+            && preg_match('/^Log(?:in|out) de (\S+)$/u', $text, $m)) {
+            return [self::actionLabel($this->action), [$this->user?->name ?? $m[1], $ip]];
+        }
+        if ($this->action === 'auth.login_failed' && preg_match('/^Tentativa de login falhou para (\S+)$/u', $text, $m)) {
+            return ['Falha de login', ['Conta informada · '.$m[1], $ip]];
+        }
+        if ($this->action === 'user.created' && preg_match('/^Usuário (\S+) criado \(papel (admin|cliente)\)$/u', $text, $m)) {
+            return ['Usuário criado · '.$m[1], [$m[2] === 'admin' ? 'Administrador' : 'Cliente', $by, $ip]];
+        }
+        if ($this->action === 'user.password_reset' && preg_match('/^Senha de (\S+) redefinida pelo admin$/u', $text, $m)) {
+            return ['Senha redefinida · '.$m[1], [$by ?? 'Por administrador', $ip]];
+        }
+        if ($this->action === 'anatel.import.completed' && preg_match('/^Importação ANATEL aprovada: (\d+) novos$/u', $text, $m)) {
+            $count = (int) $m[1] === 1 ? '1 novo domínio' : $number($m[1]).' novos domínios';
+
+            return ['Importação ANATEL aprovada · '.$count, [$by, $this->target_id ? 'Importação #'.$this->target_id : null, $ip]];
+        }
+        if ($this->action === 'health.disk_low') {
+            if (preg_match('/^Disco do servidor em ([\d,.]+)% de uso \(limite de alerta: (\d+)%\)$/', $text, $m)) {
+                return ['Disco com '.$m[1].'% de uso', ['Limite de alerta · '.$m[2].'%']];
+            }
+            if (preg_match('/^Disco em ([\d,.]+)% de uso\. ([\d,.]+ GiB livres de [\d,.]+ GiB)\. Alerta a partir de (\d+)%\.$/', $text, $m)) {
+                return ['Disco com '.$m[1].'% de uso', [$m[2], 'Limite de alerta · '.$m[3].'%']];
+            }
+        }
+        if ($this->action === 'rpz.notify.unconfirmed'
+            && preg_match('/^NOTIFY (?:company|server):\d+ serial \d+ para (\S+): unconfirmed \((\d+) tentativa\(s\)\)(?:; .*)?$/', $text, $m)) {
+            return ['Aviso de atualização sem confirmação', [
+                $targetName ?? self::targetLabel($this->target_type, $this->target_id),
+                'Destino '.$m[1], $m[2].((int) $m[2] === 1 ? ' tentativa' : ' tentativas'),
+            ]];
+        }
+        if ($this->action === 'rpz.build_failed' && (str_starts_with($text, 'Candidato descartado por ficar obsoleto durante o build (')
+            || str_starts_with($text, 'Candidato obsoleto no momento da publicacao ('))) {
+            return ['RPZ descartada por mudança nos dados', [$zoneServer, 'Nova geração solicitada']];
+        }
+        if ($this->action === 'lista.externa.sync'
+            && preg_match('/^Lista externa "(.+)" sincronizada: (\d+) ativos no feed, (\d+) novos, (\d+) desativados$/u', $text, $m)) {
+            $changes = $m[3] === '0' && $m[4] === '0' ? 'Sem alterações'
+                : $number($m[3]).' novos · '.$number($m[4]).' desativados';
+
+            return [$m[1].' · '.$changes, ['Fonte externa', $number($m[2]).' ativos']];
+        }
+
+        return null;
+    }
+
     public function displayDescription(): string
     {
         $description = (string) $this->description;

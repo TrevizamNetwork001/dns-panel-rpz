@@ -171,6 +171,11 @@
                             $severity, $description, $client, $context['server'] ?? '', $context['revision'] ?? '',
                             isset($context['requests']) ? $context['requests']->pluck('ip_address')->implode(' ') : '',
                         ]));
+                        $compact = $log->adminSummary($targetName, $context['server'] ?? null);
+                        if ($compact) {
+                            $actionLabel = $compact[0];
+                            $searchText = mb_strtolower($searchText.' '.$actionLabel.' '.implode(' ', $compact[1]));
+                        }
                         $routine = \App\Models\AuditLog::isRotina($log->action);
                     @endphp
                     @if (isset($summaries[$log->id]))
@@ -209,7 +214,7 @@
                                 @if ($client)
                                     <strong class="audit-client">{{ $client }}</strong>
                                 @endif
-                                <strong class="audit-action" title="{{ $log->action }}">{{ $actionLabel }}</strong>
+                                <strong class="audit-action{{ $compact && $log->action === 'rpz.build_failed' ? ' audit-neutral' : '' }}" title="{{ $log->action }}">{{ $actionLabel }}</strong>
                                 @if (isset($context['revision']))
                                     <span class="audit-version">Versão {{ $context['revision'] }}</span>
                                 @endif
@@ -217,7 +222,13 @@
                                     <span class="audit-severity-pill">{{ $severity }}</span>
                                 @endif
                             </div>
-                            @if ($generation || $download)
+                            @if ($compact)
+                                <div class="audit-meta">
+                                    @foreach ($compact[1] as $item)
+                                        @if ($item !== null)<span>{{ $item }}</span>@endif
+                                    @endforeach
+                                </div>
+                            @elseif ($generation || $download)
                                 <div class="audit-meta">
                                     @if ($context['server'] ?? null)<strong>{{ $context['server'] }}</strong>@elseif ($viewMode === 'publicacoes' && isset($context['revision']))<strong>Zona da empresa</strong>@endif
                                     @if ($log->user_id)<span>{{ $actor }}</span>@endif
@@ -241,10 +252,11 @@
                             @if ($log->action === 'rpz.endpoint.denied')
                                 <p class="audit-description">{{ str_contains((string) $log->description, '[Teste técnico do painel]') ? 'Teste do painel com recusa esperada.' : 'O IP desta solicitação não estava autorizado.' }}</p>
                             @endif
-                            @if ($description && $description !== $actionLabel && $log->action !== 'rpz.endpoint.denied')
+                            @if (! $compact && $description && $description !== $actionLabel && $log->action !== 'rpz.endpoint.denied')
                                 <p class="audit-description">{{ $description }}</p>
                             @endif
                         </div>
+                        @unless ($compact)
                         <details class="audit-details">
                             <summary>Detalhes</summary>
                             <div class="audit-meta">
@@ -257,6 +269,7 @@
                                 @if ($log->action === 'rpz.endpoint.denied' && $description)<span>{{ $description }}</span>@endif
                             </div>
                         </details>
+                        @endunless
                     </li>
                 @endforeach
             </ul>

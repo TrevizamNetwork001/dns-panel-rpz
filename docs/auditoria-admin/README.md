@@ -74,3 +74,22 @@ Os indicadores contam os eventos originais dentro da janela de até 1.000 result
 Distribua o código atualizado para a aplicação, a fila e o agendador. Não há migração de dados. Para verificar, consulte uma publicação conhecida e confira a zona, a versão e o horário da consulta. Confira também uma versão sem consulta, uma tentativa com falha e a busca com rotina incluída. A reversão consiste em restaurar as imagens anteriores desses três serviços. As duas etapas intermediárias voltam a ser registradas a partir da reversão.
 
 A validação em SQLite isolado passou em 43 testes com 428 asserções, incluindo agrupamento de 55 versões de uma mesma zona. Em Chromium foram verificados resumo, publicações, consultas, rotina e resultado vazio em 320, 390, 768 e 1366 px, incluindo a abertura dos detalhes e filtros do resumo. Os testes usam clientes e endereços fictícios.
+
+## Leitura dos eventos na Auditoria do Admin
+
+O resumo usa os dados já gravados e remove o painel de detalhes repetidos dos formatos reconhecidos. Os filtros de categoria e severidade permanecem disponíveis. Para pesquisar um registro, use o endereço IP, o e-mail original ou o código do evento. As descrições originais e os registros de segurança permanecem no banco.
+
+| Evento | Informação em destaque |
+| --- | --- |
+| Fail2ban | Bloqueio ou desbloqueio, IP afetado, serviço e motivo quando informado |
+| Login e saída | Usuário e IP de origem. A conta informada em uma tentativa de login malsucedida não identifica quem fez a tentativa |
+| Criação de usuário e redefinição de senha | Conta afetada, perfil no cadastro, responsável e IP quando disponíveis |
+| ANATEL | Total de novos domínios aprovados, responsável, número da importação e IP |
+| Disco | Uso e limite de alerta no momento do registro, com espaço livre quando informado |
+| Aviso RPZ sem confirmação | Servidor, destino e tentativas. O estado da atualização no DNS continua desconhecido |
+| Versão descartada durante a geração | Mudança nos dados e solicitação de nova geração. Falhas de validação e publicação mantêm a descrição completa |
+| Sincronização externa | Nome da fonte, total ativo e alterações, ou indicação de que nada mudou |
+
+O formato completo é usado quando a descrição não permite produzir um resumo seguro. A mudança é exclusiva da apresentação administrativa. Não altera bloqueios, alertas, geração de zonas, sincronização ou retenção.
+
+Validação em ambiente isolado com 55 testes e 490 asserções. Em Chromium, verificamos cinco estados da tela em quatro larguras, com IPv4, IPv6, conteúdo sem duplicação e acesso aos detalhes dos eventos que ainda precisam deles.

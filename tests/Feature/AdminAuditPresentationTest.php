@@ -13,6 +13,45 @@ class AdminAuditPresentationTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_recognized_admin_events_are_readable_without_duplicate_details(): void
+    {
+        $admin = User::factory()->admin()->create(['name' => 'Operador']);
+        $events = [
+            'security.ip_banned' => ['IP 192.0.2.1 bloqueado pelo fail2ban (jail sshd) após tentativas de força bruta', 'IP bloqueado · 192.0.2.1'],
+            'security.ip_unbanned' => ['IP 2001:db8::1 desbloqueado pelo fail2ban (jail sshd)', 'IP desbloqueado · 2001:db8::1'],
+            'auth.login' => ['Login de operador@example.test', 'Login realizado'],
+            'auth.logout' => ['Logout de operador@example.test', 'Sessão encerrada'],
+            'auth.login_failed' => ['Tentativa de login falhou para conta@example.test', 'Conta informada · conta@example.test'],
+            'user.created' => ['Usuário novo@example.test criado (papel admin)', 'Usuário criado · novo@example.test'],
+            'user.password_reset' => ['Senha de cliente@example.test redefinida pelo admin', 'Senha redefinida · cliente@example.test'],
+            'anatel.import.completed' => ['Importação ANATEL aprovada: 1465 novos', 'Importação ANATEL aprovada · 1.465 novos domínios'],
+            'health.disk_low' => ['Disco do servidor em 85% de uso (limite de alerta: 85%)', 'Disco com 85% de uso'],
+            'rpz.notify.unconfirmed' => ['NOTIFY company:11 serial 385 para 2001:db8::11: unconfirmed (3 tentativa(s)); No matching NOTIFY response', 'Aviso de atualização sem confirmação'],
+            'rpz.build_failed' => ['Candidato descartado por ficar obsoleto durante o build (server:9)', 'Nova geração solicitada'],
+            'lista.externa.sync' => ['Lista externa "Ameaças Gerais" sincronizada: 125133 ativos no feed, 0 novos, 0 desativados', 'Ameaças Gerais · Sem alterações'],
+        ];
+        foreach ($events as $action => [$description]) {
+            AuditLog::create([
+                'user_id' => in_array($action, ['auth.login', 'auth.logout', 'user.created', 'user.password_reset', 'anatel.import.completed']) ? $admin->id : null,
+                'action' => $action, 'description' => $description, 'created_at' => now(),
+                'ip_address' => '192.0.2.24',
+            ]);
+        }
+        $response = $this->actingAs($admin)->get(route('auditoria.index'))->assertOk()
+            ->assertDontSee('<details class="audit-details"', false)
+            ->assertDontSeeText('Sem usuário identificado')->assertDontSeeText('No matching NOTIFY response')
+            ->assertSeeText('Por Operador')->assertSeeText('125.133 ativos')->assertSeeText('3 tentativas')
+            ->assertSeeText('SSH')->assertSeeText('Servidor #9')->assertSeeText('Administrador');
+        foreach ($events as [$original, $label]) {
+            $response->assertSeeText($label)->assertDontSeeText($original);
+        }
+        $this->get(route('auditoria.index', ['q' => 'operador@example.test']))->assertOk()->assertViewHas('totalFiltered', 2);
+        $this->assertDatabaseCount('audit_logs', count($events));
+        $this->assertNull((new AuditLog(['action' => 'rpz.build_failed', 'description' => 'Falha ao publicar']))->adminSummary(null, null));
+        $disk = new AuditLog(['action' => 'health.disk_low', 'description' => 'Disco em 85,1% de uso. 14,6 GiB livres de 98,2 GiB. Alerta a partir de 85%.']);
+        $this->assertSame('Disco com 85,1% de uso', $disk->adminSummary(null, null)[0]);
+    }
+
     public function test_stream_preserves_metrics_labels_raw_actions_and_searchable_metadata(): void
     {
         $admin = User::factory()->admin()->create(['name' => 'Admin']);

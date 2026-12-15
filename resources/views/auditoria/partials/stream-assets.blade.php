@@ -30,7 +30,7 @@
     .admin-audit .audit-views a[aria-current], .admin-audit .audit-views a:hover { background: var(--cyan-soft); color: var(--cyan); }
     .admin-audit .audit-filters { padding-block: 4px; }
     .admin-audit .audit-results .panel-header { margin-bottom: 0; border-bottom: 0; padding-bottom: 10px; }
-    .admin-audit .audit-action[title="rpz.build_failed"] { color: var(--danger); }
+    .admin-audit .audit-action[title="rpz.build_failed"]:not(.audit-neutral) { color: var(--danger); }
     .admin-audit .audit-stream { list-style: none; margin: 0; padding: 0; }
     .admin-audit .audit-event { --audit-marker: var(--text-muted); display: grid; grid-template-columns: 80px minmax(0, 1fr) auto; align-items: start; gap: 8px 14px; padding: 14px 0; border-top: 1px solid var(--border-soft); font-size: 12px; overflow-wrap: anywhere; }
     .admin-audit .audit-client { font-size: 13px; font-weight: 600; color: var(--text); }
