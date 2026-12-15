@@ -57,4 +57,25 @@
     .admin-settings .settings-summary-note { color:var(--text-muted); font-size:11px; line-height:1.7; }
     @media(max-width:1050px) { .admin-settings { grid-template-columns:minmax(0,1fr); } .admin-settings .settings-tabs { display:flex; flex-wrap:wrap; gap:5px; } .admin-settings [data-settings-panel] { grid-column:1; grid-row:3; } }
     @media(max-width:650px) { .admin-settings .settings-section { padding:16px; } .admin-settings .settings-fields,.admin-settings .settings-links,.admin-settings .settings-summary { grid-template-columns:minmax(0,1fr); } .admin-settings .settings-inventory > div { grid-template-columns:minmax(0,1fr); gap:4px; } .admin-settings .settings-tab { padding:9px; font-size:12px; } .admin-settings .settings-tabs { padding:7px; } }
+    .admin-settings .settings-health { padding:14px 16px; margin-bottom:16px; background:var(--surface-soft); border-radius:8px; }
+    .admin-settings .settings-health-heading { display:flex; align-items:center; justify-content:space-between; gap:6px 16px; flex-wrap:wrap; font-size:14px; }
+    .admin-settings .settings-health-heading strong { display:flex; align-items:center; gap:10px; }
+    .admin-settings .settings-health time { font-size:13px; font-variant-numeric:tabular-nums; color:var(--text-muted); }
+    .admin-settings .settings-health ul { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:4px 16px; padding:0; list-style:none; }
+    .admin-settings .settings-health ul, .admin-settings .settings-installation .settings-note { margin:8px 0 0; font-size:13px; line-height:1.65; color:var(--text-soft); }
+    .admin-settings .settings-installation .settings-inventory > div { align-items:baseline; padding:11px 0; font-size:14px; }
+    .admin-settings .settings-installation dd { font-weight:500; }
+    .admin-settings .settings-installation .settings-mono { font-size:13px; }
+    .admin-settings .settings-installation .settings-note { border-top:1px solid var(--border-soft); margin:0; padding-top:14px; }
+    .admin-settings .settings-fold > summary { display:grid; grid-template-columns:minmax(0,1fr) auto auto; cursor:pointer; list-style:none; min-height:44px; }
+    .admin-settings .settings-fold > summary::-webkit-details-marker { display:none; }
+    .admin-settings .settings-fold > summary::after { content:""; width:8px; height:8px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); margin:0 4px 4px; }
+    .admin-settings .settings-fold[open] > summary::after { transform:rotate(225deg); margin:4px 4px 0; }
+    .admin-settings .settings-fold:not([open]) > summary { margin:0; padding:0; border:0; }
+    .admin-settings .settings-fold > summary:hover h2 { color:var(--cyan); }
+    @media(max-width:480px) {
+        .admin-settings .settings-fold > summary { grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+        .admin-settings .settings-fold > summary::after { grid-area:1/2; }
+        .admin-settings .settings-fold .settings-status { justify-self:start; }
+    }
 </style>

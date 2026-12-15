@@ -20,22 +20,36 @@
         </nav>
 
         <div id="settings-panel-geral" role="tabpanel" aria-labelledby="settings-tab-geral" data-settings-panel="geral">
-            <section class="settings-section">
+            <section class="settings-section settings-installation">
                 <div class="settings-heading"><h2>Instalação</h2><a class="inline-link" href="{{ route('seguranca.index') }}">Ver segurança</a></div>
-                @include('partials.admin-health')
+                @if ($ultimoHealthCheck?->action === 'health.ok')
+                    <div class="settings-health">
+                        <div class="settings-health-heading">
+                            <strong><i class="status-dot" aria-hidden="true"></i> Verificação normal</strong>
+                            <time datetime="{{ $ultimoHealthCheck->created_at->toAtomString() }}">{{ $ultimoHealthCheck->created_at->format('d/m/Y H:i') }}</time>
+                        </div>
+                        <ul>
+                            @foreach (preg_split('/(?<=\.)\s+/', $ultimoHealthCheck->description) as $item)
+                                <li>{{ $item }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @else
+                    @include('partials.admin-health')
+                @endif
                 <dl class="settings-inventory">
                     <div><dt>Nome da aplicação</dt><dd>{{ $geral['nome'] }}</dd></div>
                     <div><dt>Endereço público</dt><dd class="settings-mono"><a class="inline-link" href="{{ $geral['url'] }}" target="_blank" rel="noopener">{{ $geral['url'] }}</a></dd></div>
                     <div><dt>Fuso horário</dt><dd class="settings-mono">{{ $geral['timezone'] }}</dd></div>
                     <div><dt>Ambiente</dt><dd class="settings-mono">{{ $geral['ambiente'] }}</dd></div>
                 </dl>
-                <p class="settings-note">Esses valores são definidos no <code>.env</code> do servidor para evitar alterações acidentais em produção.</p>
+                <p class="settings-note">Valores somente para leitura. Para alterá-los, edite o arquivo <code>.env</code> do servidor.</p>
             </section>
-            <section class="settings-section">
-                <div class="settings-heading">
+            <details class="settings-section settings-fold" @if($errors->hasAny(['dias', 'aviso_dias'])) open @endif>
+                <summary class="settings-heading">
                     <div><h2>Limpeza de servidores inativos</h2><p>Remove servidores que pararam de consultar a zona RPZ</p></div>
                     <span class="settings-status {{ $limpeza['ativo'] ? 'is-enabled' : '' }}">{{ $limpeza['ativo'] ? 'Ativa' : 'Inativa' }}</span>
-                </div>
+                </summary>
                 <p class="settings-copy">A verificação acontece diariamente às <strong>03:30</strong>. O painel identifica servidores sem consultar a zona RPZ há mais de <strong>{{ $limpeza['dias'] }} dias</strong>.</p>
                 <ol class="settings-steps"><li><strong>Aviso:</strong> registra na Auditoria e avisa pelo Telegram.</li><li><strong>Espera:</strong> aguarda o prazo configurado abaixo. Se o servidor voltar a consultar, cancela o aviso.</li><li><strong>Remoção:</strong> remove o servidor somente se ele continuar inativo após o prazo.</li></ol><p class="settings-callout">Hoje há {{ $limpeza['candidatos'] }} servidor(es) além do prazo de {{ $limpeza['dias'] }} dias. Ao ativar, eles serão apenas avisados no primeiro ciclo. </p><details class="settings-help"><summary>Como o prazo é calculado e como simular</summary><p>Para servidores que nunca consultaram, o prazo conta desde o cadastro.</p><p>Simulação sem alterar nada: <code>php artisan servidores:limpar-inativos --dry-run</code></p></details>
                 <form id="settings-limpeza-save" class="settings-form" action="{{ route('configuracoes.limpeza-servidores.update') }}" method="POST">
@@ -59,7 +73,7 @@
                 <div class="settings-actions">
                     <button type="submit" form="settings-limpeza-save" class="button button-primary">Salvar alterações</button>
                 </div>
-            </section>
+            </details>
             <section class="settings-section">
                 <div class="settings-heading"><h2>Administração</h2></div>
                 <ul class="settings-links">
@@ -71,11 +85,11 @@
         </div>
 
         <div id="settings-panel-notificacoes" role="tabpanel" aria-labelledby="settings-tab-notificacoes" data-settings-panel="notificacoes" hidden>
-            <section class="settings-section">
-                <div class="settings-heading">
+            <details class="settings-section settings-fold" @if($errors->hasAny(['bot_token', 'chat_id', 'thread_id'])) open @endif>
+                <summary class="settings-heading">
                     <div><h2>Telegram</h2><p>Notificações de novos cadastros de empresa</p></div>
                     <span class="settings-status {{ $telegram['ativo'] ? 'is-enabled' : '' }}">{{ $telegram['ativo'] ? 'Ativa' : 'Inativa' }}</span>
-                </div>
+                </summary>
                 <p class="settings-copy">Novos cadastros enviados pelo formulário público (<code>/cadastro</code>) podem gerar uma notificação no grupo configurado. Falhas no Telegram não interrompem o cadastro.</p>
                 <p class="settings-note">Inclui empresa, responsável e e-mail.</p>
 
@@ -113,7 +127,7 @@
                     <summary>Como encontrar Chat ID e tópico</summary>
                     <p>Adicione o bot ao grupo, envie uma mensagem e consulte <code>https://api.telegram.org/bot&lt;TOKEN&gt;/getUpdates</code>. Use <code>chat.id</code> e, em grupos com tópicos, <code>message_thread_id</code>.</p>
                 </details>
-            </section>
+            </details>
         </div>
 
         <div id="settings-panel-seguranca" role="tabpanel" aria-labelledby="settings-tab-seguranca" data-settings-panel="seguranca" hidden>
