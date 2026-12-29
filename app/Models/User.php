@@ -59,11 +59,12 @@ class User extends Authenticatable
         return [
             // Opcoes profissionais primeiro (maior destaque na grade do perfil).
             'operador' => ['label' => 'Operador', 'symbol' => '🖱️'],
-            'tecnico' => ['label' => 'Técnico', 'symbol' => '🎧'],
+            'tecnico' => ['label' => 'Flamingo', 'symbol' => '🦩'],
             'engenheiro' => ['label' => 'Engenheiro', 'symbol' => '👷'],
             'rede' => ['label' => 'Rede', 'symbol' => '🌐'],
-            'servidor' => ['label' => 'Servidor', 'symbol' => '🖥️'],
-            'escudo' => ['label' => 'Escudo', 'symbol' => '🛡️'],
+            // As chaves originais preservam as escolhas salvas nos perfis.
+            'servidor' => ['label' => 'Ninja', 'symbol' => '🥷'],
+            'escudo' => ['label' => 'Atleta', 'symbol' => '🏋️'],
             'ceo' => ['label' => 'CEO', 'symbol' => '🧑‍💼'],
             // Opcoes adicionais de avatar.
             'raposa' => ['label' => 'Raposa', 'symbol' => '🦊'],

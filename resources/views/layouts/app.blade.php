@@ -22,6 +22,7 @@
         <link rel="stylesheet" href="{{ asset('assets/admin.css') }}?v={{ filemtime(public_path('assets/admin.css')) }}">
     @endif
     <style>
+        .user-avatar-symbol.avatar-athlete { transform: scale(1.45); }
         @media(max-width:380px) {
             .app-topbar,.topbar-actions { gap:8px; }
             .topbar-actions,.account-menu,.user-details { min-width:0; }
@@ -145,7 +146,7 @@
                         <summary class="account-menu-toggle user-menu" aria-label="Abrir menu da conta">
                             <span class="user-avatar @if(auth()->user()->avatarSymbol()) has-symbol @endif">
                                 @if (auth()->user()->avatarSymbol())
-                                    <span class="user-avatar-symbol">{{ auth()->user()->avatarSymbol() }}</span>
+                                    <span class="user-avatar-symbol{{ auth()->user()->avatar === 'escudo' ? ' avatar-athlete' : '' }}">{{ auth()->user()->avatarSymbol() }}</span>
                                 @else
                                     <span class="user-avatar-initials">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
                                 @endif

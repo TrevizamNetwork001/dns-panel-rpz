@@ -20,7 +20,7 @@
                 <div class="profile-summary-card">
                     <span class="user-avatar user-avatar-large @if(auth()->user()->avatarSymbol()) has-symbol @endif">
                         @if (auth()->user()->avatarSymbol())
-                            <span class="user-avatar-symbol">{{ auth()->user()->avatarSymbol() }}</span>
+                            <span class="user-avatar-symbol{{ auth()->user()->avatar === 'escudo' ? ' avatar-athlete' : '' }}">{{ auth()->user()->avatarSymbol() }}</span>
                         @else
                             <span class="user-avatar-initials">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
                         @endif
@@ -66,7 +66,7 @@
                         <label class="avatar-option">
                             <input type="radio" name="avatar" value="{{ $key }}" @checked(auth()->user()->avatar === $key) onchange="this.form.submit()">
                             <span class="user-avatar has-symbol profile-avatar-initial">
-                                <span class="user-avatar-symbol">{{ $option['symbol'] }}</span>
+                                <span class="user-avatar-symbol{{ $key === 'escudo' ? ' avatar-athlete' : '' }}">{{ $option['symbol'] }}</span>
                             </span>
                             <span class="avatar-option-label">{{ $option['label'] }}</span>
                         </label>
