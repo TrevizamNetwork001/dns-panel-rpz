@@ -43,3 +43,15 @@ Artisan::command('rpz:botnet-refresh', function (RpzDirtyMarker $dirty): void {
 Schedule::command('rpz:botnet-refresh')->everyMinute()
     ->when(fn (): bool => BotnetRpzPublication::needsRefresh())
     ->withoutOverlapping(10);
+
+// A publicação pode chegar depois do cadastro da empresa. Repetir sem alterar vínculos.
+Schedule::call(function (): void {
+    $missing = Empresa::whereDoesntHave('listas', fn ($query) => $query
+        ->where('fonte_externa', Lista::BOTNET_C2))->pluck('id');
+
+    foreach ($missing as $id) {
+        Artisan::call('rpz:botnet-catalog', ['empresa' => $id]);
+    }
+})->name('rpz:botnet-catalog-sync')->everyFiveMinutes()
+    ->when(fn (): bool => is_file(BotnetRpzPublication::path()))
+    ->withoutOverlapping(10);

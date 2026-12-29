@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Empresa;
+use App\Models\Lista;
 use App\Services\BotnetRpzPublication;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -27,6 +29,28 @@ class BotnetSchedulerTest extends TestCase
     {
         File::deleteDirectory($this->sandbox);
         parent::tearDown();
+    }
+
+    public function test_catalog_provisions_missing_companies_without_changing_existing_lists(): void
+    {
+        $event = collect(app(Schedule::class)->events())
+            ->sole(fn ($event) => $event->description === 'rpz:botnet-catalog-sync');
+        $existing = Empresa::factory()->create();
+        $this->assertFalse($event->filtersPass($this->app));
+        File::put(BotnetRpzPublication::path(), "32.1.2.0.192.rpz-ip IN CNAME .\n");
+        $this->assertTrue($event->filtersPass($this->app));
+        $event->run($this->app);
+        $original = $existing->listas()->sole();
+        $original->update(['status' => 'inactive']);
+        $new = Empresa::factory()->create();
+        $event->run($this->app);
+        $event->run($this->app);
+        $this->assertTrue($existing->listas()->sole()->is($original));
+        $this->assertSame('inactive', $original->fresh()->status);
+        $source = $new->listas()->sole();
+        $this->assertSame(Lista::BOTNET_C2, $source->fonte_externa);
+        $this->assertSame('active', $source->status);
+        $this->assertFalse($source->servidores()->exists());
     }
 
     public function test_poll_callbacks_retain_only_last_day_and_preserve_unrelated_files(): void
