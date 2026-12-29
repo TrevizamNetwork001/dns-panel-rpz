@@ -2,6 +2,10 @@
 
 Histórico das mudanças por data, agrupadas por área. Consulte o histórico Git para os commits de cada alteração. Este arquivo começa em 17/09/2026; o que veio antes está no histórico do git.
 
+## Após v1.1.1 · 29/12/2026
+
+- [Limpeza semanal de zonas órfãs e falhas antigas](limpeza-rpz.md) com simulação, backup e auditoria.
+
 ## v1.1.1 · 29/12/2026
 
 - Atualizamos as dependências do Composer, o PHP FPM para 8.4.29 e o Nginx interno para 1.30.9. Os Dockerfiles fixam as imagens de PHP, Composer e Nginx por digest. Confira a [revisão de segurança](seguranca-1.1.1.md).

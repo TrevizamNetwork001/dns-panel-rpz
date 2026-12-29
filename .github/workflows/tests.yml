@@ -37,6 +37,8 @@ jobs:
 
       - name: Testa retenção e compactação de arquivos RPZ
         run: php tests/rpz-retention.php
+      - name: Limpeza RPZ
+        run: python3 -B tests/test_rpz_cleanup.py
 
       - name: Roda a suite de testes
         run: php artisan test
