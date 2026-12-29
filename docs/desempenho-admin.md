@@ -6,7 +6,7 @@ A revisão partiu de `41483d2`. A área do cliente, o login, o processamento das
 
 - **Fontes.** Antes, cada fonte ANATEL disparava uma consulta para determinar a última atualização, inclusive fora da página visível. Agora uma única consulta agrupa as importações concluídas por fonte e recupera a data mais recente. Sem fontes ANATEL, a consulta é dispensada. Importações sem conclusão ou com falha não alteram a data. A ordenação ocorre antes da paginação e preserva o catálogo botnet.cl.
 - **Dashboard.** As contagens de empresas, listas e endpoints foram agrupadas por tabela. A contagem das pendências operacionais segue a regra do filtro de endpoints. Ativos e inativos continuam incluídos no resumo de consultas. O limite de dois dias usa o mesmo instante para os dois grupos.
-- **Domínios.** Em uma experiência com 250 mil domínios sintéticos, agrupar as contagens não mostrou ganho consistente. Foram mantidas as consultas anteriores.
+- **Domínios.** A listagem usa o índice por lista e domínio para limitar as linhas antes do agrupamento. Veja a [validação de dezembro](desempenho-painel-2026-12.md).
 - **Licenças.** A imagem recuperada da VM exibia a palavra “servidor” na coluna de uso. Ela foi alinhada ao texto “endpoint” já presente no GitHub.
 
 Não há cache compartilhado de resultados entre contas. A revisão não adicionou bibliotecas JavaScript. O volume de HTML das duas telas avaliadas permaneceu igual. O catálogo de fontes ainda é ordenado em memória. Em uma instalação com milhares de fontes, vale medir memória e custo da ordenação antes de considerar paginação integral no banco.
@@ -78,7 +78,7 @@ Os testes direcionados passaram em SQLite isolado, com 152 testes e 1.240 asser�
 
 ### Botnet C2 em Fontes
 
-No Admin, a coluna Empresa · Escopo da fonte botnet.cl mostra **Catálogo · RPZ por IP**. O nome da empresa vinha do cadastro da fonte. O rótulo identifica o tipo de distribuição e não indica liberação para todas as empresas. Os vínculos e as regras de entrega continuam os mesmos.
+O Admin agrupa os cadastros de botnet.cl antes de contar, ordenar e paginar. A coluna Empresa · Escopo mostra **Todas as empresas** quando existe cadastro global ou todas as empresas possuem cadastro. Nos demais casos, inclusive quando a fonte aparece apenas como opção adicional, mostra **Catálogo · RPZ por IP**. Essa indicação descreve a disponibilidade no catálogo. A entrega depende dos vínculos com os servidores.
 
 ### Fontes mantidas pela equipe
 
@@ -90,7 +90,7 @@ A coluna Tipo indica como a fonte é mantida. A coluna Empresa · Escopo informa
 | Lista manual mantida pela equipe | Própria | Todas as empresas, quando global |
 | Lista manual de uma empresa | Própria | Nome da empresa |
 | Feed externo comum | Externa | Todas as empresas ou nome da empresa, conforme o cadastro |
-| botnet.cl — C2 | Externa | Catálogo · RPZ por IP |
+| botnet.cl — C2 | Externa | Todas as empresas ou Catálogo · RPZ por IP, conforme a cobertura |
 
 A classificação usa a origem cadastrada. Uma fonte externa com ANATEL no nome continua externa. A quantidade de domínios pode mudar sem afetar a classificação. O formulário e os detalhes dos endpoints administrativos seguem a mesma distinção. Os rótulos do cliente, os vínculos, as importações e a distribuição permaneceram iguais.
 

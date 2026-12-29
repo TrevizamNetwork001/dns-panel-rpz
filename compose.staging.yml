@@ -160,7 +160,7 @@ services:
     depends_on:
       app: {condition: service_healthy}
     healthcheck: {disable: true}
-    mem_limit: 384m
+    mem_limit: 768m
     cpus: "0.50"
 
   external-sync:
