@@ -256,12 +256,17 @@ class DashboardController extends Controller
             : 0;
 
         $servidorIds = $empresa ? $empresa->servidores()->pluck('id') : collect();
-        $totalDominios = $servidorIds->isEmpty() ? 0 : Dominio::whereHas('lista.servidores', function ($q) use ($servidorIds) {
-            $q->whereIn('servidores.id', $servidorIds);
-        })->count();
-        $totalDominiosAtivos = $servidorIds->isEmpty() ? 0 : Dominio::where('ativo', true)->whereHas('lista.servidores', function ($q) use ($servidorIds) {
-            $q->whereIn('servidores.id', $servidorIds);
-        })->count();
+        $totalDominios = $totalDominiosAtivos = 0;
+        if ($servidorIds->isNotEmpty()) {
+            // Filtra as listas antes da contagem, mesmo quando vários servidores usam a mesma lista.
+            $listasVinculadas = Lista::query()->select('id')
+                ->whereHas('servidores', fn ($query) => $query->whereIn('servidores.id', $servidorIds));
+            $totais = Dominio::whereIn('lista_id', $listasVinculadas)
+                ->selectRaw('COUNT(*) AS total, COUNT(CASE WHEN ativo = ? THEN 1 END) AS ativos', [true])
+                ->toBase()->first();
+            $totalDominios = (int) $totais->total;
+            $totalDominiosAtivos = (int) $totais->ativos;
+        }
 
         $servidores = $empresa
             ? $empresa->servidores()->orderByRaw('last_synced_at IS NULL, last_synced_at DESC')->get()

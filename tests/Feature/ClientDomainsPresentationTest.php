@@ -13,6 +13,29 @@ class ClientDomainsPresentationTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_second_page_merges_duplicate_domains_and_preserves_filters(): void
+    {
+        $empresa = Empresa::factory()->create();
+        $this->actingAs(User::factory()->cliente($empresa)->create());
+        $global = Lista::factory()->create();
+        $local = Lista::factory()->for($empresa)->create();
+        foreach (range(1, 52) as $i) {
+            foreach ([$global, $local] as $lista) {
+                Dominio::factory()->for($lista)->create([
+                    'dominio' => sprintf('site-%03d.example', $i),
+                    'ativo' => $i !== 1,
+                ]);
+            }
+        }
+
+        $response = $this->get(route('dominios.index', ['page' => 2, 'status' => 'ativos']))->assertOk();
+        $pagina = $response->viewData('dominios');
+        $this->assertSame(['site-052.example'], $pagina->pluck('dominio')->all());
+        $this->assertFalse($pagina->hasMorePages());
+        $this->assertCount(2, $response->viewData('fontesPorDominio')['site-052.example']);
+        $this->assertSame(['ativos' => 102, 'inativos' => 2, 'total' => 104], $response->viewData('contadores'));
+    }
+
     public function test_client_domains_use_client_language_and_compact_pagination_with_filters(): void
     {
         $empresa = Empresa::factory()->create();

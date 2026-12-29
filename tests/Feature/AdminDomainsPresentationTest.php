@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Dominio;
+use App\Models\Empresa;
 use App\Models\Lista;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -12,6 +13,29 @@ use Tests\TestCase;
 class AdminDomainsPresentationTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_admin_sees_domains_from_all_companies_once_across_pages(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        $global = Lista::factory()->create();
+        foreach (range(1, 51) as $index) {
+            Dominio::factory()->for($global)->create([
+                'dominio' => sprintf('site-%03d.example', $index),
+                'ativo' => true,
+            ]);
+        }
+        foreach (Empresa::factory()->count(2)->create() as $empresa) {
+            $lista = Lista::factory()->for($empresa)->create();
+            Dominio::factory()->for($lista)->create(['dominio' => 'site-051.example', 'ativo' => true]);
+        }
+
+        $response = $this->get(route('dominios.index', ['page' => 2]))->assertOk();
+        $page = $response->viewData('dominios');
+        $this->assertSame(['site-051.example'], $page->pluck('dominio')->all());
+        $this->assertFalse($page->hasMorePages());
+        $this->assertCount(3, $response->viewData('fontesPorDominio')['site-051.example']);
+        $this->assertSame(53, $response->viewData('contadores')['total']);
+    }
 
     public function test_admin_pagination_is_portuguese_and_preserves_filters(): void
     {

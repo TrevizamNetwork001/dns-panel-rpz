@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Dominio;
 use App\Models\Empresa;
+use App\Models\Lista;
 use App\Models\ServerSyncLog;
 use App\Models\Servidor;
 use App\Models\User;
@@ -12,6 +14,24 @@ use Tests\TestCase;
 class ClienteDashboardGraficoTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_domain_counts_are_scoped_and_do_not_repeat_shared_lists(): void
+    {
+        $empresa = Empresa::factory()->create();
+        $this->actingAs(User::factory()->cliente($empresa)->create());
+        $outra = Lista::factory()->create();
+        $outra->servidores()->attach(Servidor::factory()->create());
+        Dominio::factory()->for($outra)->create(['ativo' => true]);
+        $this->get(route('dashboard'))->assertOk()
+            ->assertViewHas('totalDominios', 0)->assertViewHas('totalDominiosAtivos', 0);
+
+        $lista = Lista::factory()->create();
+        $lista->servidores()->attach(Servidor::factory()->for($empresa)->count(2)->create());
+        Dominio::factory()->for($lista)->create(['ativo' => true]);
+        Dominio::factory()->for($lista)->create(['ativo' => false]);
+        $this->get(route('dashboard'))->assertOk()
+            ->assertViewHas('totalDominios', 2)->assertViewHas('totalDominiosAtivos', 1);
+    }
 
     private function consulta(Servidor $servidor, \DateTimeInterface $quando): void
     {

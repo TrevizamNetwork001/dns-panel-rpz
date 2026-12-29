@@ -9,6 +9,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Pagination\Paginator;
 use Illuminate\View\View;
 
 class ConsultaController extends Controller
@@ -53,9 +55,9 @@ class ConsultaController extends Controller
         $fonteId = $request->query('fonte_id');
         $fonteId = $fonteId && $fontesDisponiveis->contains('id', (int) $fonteId) ? (int) $fonteId : null;
 
-        $tabela = $this->listarDominiosAgrupados($request, $user, $termoOriginal, $statusFiltro, $fonteId);
+        $tabela = $this->listarDominiosAgrupados($termoOriginal, $statusFiltro, $fonteId, $fontesDisponiveis->modelKeys());
 
-        $contadores = $this->contadoresGerais($user);
+        $contadores = $this->contadoresGerais($fontesDisponiveis->modelKeys());
 
         return view('dominios.busca', [
             'termoOriginal' => $termoOriginal,
@@ -100,25 +102,37 @@ class ConsultaController extends Controller
      * memoria. Uma segunda query, limitada aos dominios da pagina atual,
      * busca o detalhe por fonte (evita N+1 sem trazer as ~250k linhas).
      */
-    private function listarDominiosAgrupados(Request $request, $user, string $termoOriginal, ?string $statusFiltro, ?int $fonteId): array
+    private function listarDominiosAgrupados(string $termoOriginal, ?string $statusFiltro, ?int $fonteId, array $visiveis): array
     {
+        $ids = $fonteId ? [$fonteId] : $visiveis;
+        $porPagina = 50;
+        $pagina = Paginator::resolveCurrentPage();
         $base = Dominio::query()
-            ->join('listas', 'listas.id', '=', 'dominios.lista_id')
-            ->when($user->isCliente(), function ($q) use ($user) {
-                $q->where(function ($sub) use ($user) {
-                    $sub->whereNull('listas.empresa_id')->orWhere('listas.empresa_id', $user->empresa_id);
-                });
-            })
-            ->when($fonteId, fn ($q) => $q->where('dominios.lista_id', $fonteId))
-            ->when($termoOriginal !== '', fn ($q) => $q->where('dominios.dominio', 'like', '%'.strtolower($termoOriginal).'%'))
-            ->when($statusFiltro === 'ativos', fn ($q) => $q->where('dominios.ativo', true))
-            ->when($statusFiltro === 'inativos', fn ($q) => $q->where('dominios.ativo', false));
+            ->when($termoOriginal !== '', fn ($q) => $q->where('dominio', 'like', '%'.strtolower($termoOriginal).'%'))
+            ->when($statusFiltro !== null, fn ($q) => $q->where('ativo', $statusFiltro === 'ativos'));
+
+        // Cada domínio é único por lista. Para obter os primeiros N distintos,
+        // bastam os primeiros N de cada lista, incluindo a próxima linha da paginação.
+        // Limita o tamanho da união em páginas profundas e catálogos grandes.
+        if ($ids && count($ids) <= 50 && $pagina <= 20 && $termoOriginal === '') {
+            $uniao = null;
+            foreach ($ids as $id) {
+                $trecho = (clone $base)->where('lista_id', $id)
+                    ->select(['lista_id', 'dominio', 'created_at', 'updated_at', 'ativo'])
+                    ->orderBy('dominio')->limit($pagina * $porPagina + 1);
+                $parte = DB::query()->fromSub($trecho, 'trecho');
+                $uniao = $uniao ? $uniao->unionAll($parte) : $parte;
+            }
+            $base = Dominio::query()->fromSub($uniao, 'dominios');
+        } else {
+            $base->whereIntegerInRaw('lista_id', $ids);
+        }
 
         $paginacao = (clone $base)
             ->selectRaw('dominios.dominio as dominio, MIN(dominios.created_at) as adicionado_em, MAX(dominios.updated_at) as atualizado_em, MAX(dominios.ativo) as algum_ativo, COUNT(DISTINCT dominios.lista_id) as fontes_count')
             ->groupBy('dominios.dominio')
             ->orderBy('dominios.dominio')
-            ->simplePaginate(50)
+            ->simplePaginate($porPagina)
             ->withQueryString();
 
         $dominiosDaPagina = collect($paginacao->items())->pluck('dominio');
@@ -129,12 +143,7 @@ class ConsultaController extends Controller
             $fontesPorDominio = Dominio::query()
                 ->select(['id', 'lista_id', 'dominio', 'ativo', 'created_at', 'updated_at'])
                 ->whereIn('dominio', $dominiosDaPagina)
-                ->when($user->isCliente(), function ($q) use ($user) {
-                    $q->whereHas('lista', function ($sub) use ($user) {
-                        $sub->whereNull('empresa_id')->orWhere('empresa_id', $user->empresa_id);
-                    });
-                })
-                ->when($fonteId, fn ($q) => $q->where('lista_id', $fonteId))
+                ->whereIntegerInRaw('lista_id', $ids)
                 ->with('lista:id,nome,empresa_id,origem')
                 ->get()
                 ->groupBy('dominio');
@@ -146,20 +155,15 @@ class ConsultaController extends Controller
     /**
      * Contadores do topo (ativos/inativos/total). Sempre sobre a base
      * completa visivel ao usuario, independente dos filtros da tabela --
-     * duas contagens agregadas, sem carregar nenhum model.
+     * uma única contagem pelo índice de lista e estado.
      */
-    private function contadoresGerais($user): array
+    private function contadoresGerais(array $visiveis): array
     {
-        $query = Dominio::query()
-            ->join('listas', 'listas.id', '=', 'dominios.lista_id')
-            ->when($user->isCliente(), function ($q) use ($user) {
-                $q->where(function ($sub) use ($user) {
-                    $sub->whereNull('listas.empresa_id')->orWhere('listas.empresa_id', $user->empresa_id);
-                });
-            });
-
-        $ativos = (clone $query)->where('dominios.ativo', true)->count();
-        $total = (clone $query)->count();
+        $totais = Dominio::whereIntegerInRaw('lista_id', $visiveis)
+            ->selectRaw('COUNT(*) AS total, COUNT(CASE WHEN ativo = ? THEN 1 END) AS ativos', [true])
+            ->toBase()->first();
+        $ativos = (int) $totais->ativos;
+        $total = (int) $totais->total;
 
         return [
             'ativos' => $ativos,
