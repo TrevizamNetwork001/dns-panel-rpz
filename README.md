@@ -7,6 +7,8 @@ Uso interno. Não publicar nem distribuir fora da equipe.
 
 # DNS Panel RPZ
 
+[Versão 1.1.1 e segurança](docs/seguranca-1.1.1.md) · [Histórico de alterações](docs/CHANGELOG.md)
+
 **Painel para provedores de internet distribuírem listas de bloqueio DNS (RPZ) aos servidores Unbound dos clientes.**
 
 Sem agente instalado, sem SSH permanente, sem cron — o próprio Unbound puxa a zona via HTTP.
@@ -464,7 +466,7 @@ php artisan test
 
 ```bash
 mkdir -p /tmp/rpz-vendor
-docker run --rm -v "$(pwd):/app" -v /tmp/rpz-vendor:/vendor-out -w /app composer:2.8 \
+docker run --rm -v "$(pwd):/app" -v /tmp/rpz-vendor:/vendor-out -w /app composer:2.11.4 \
   sh -c "composer install --no-interaction --no-scripts -q && cp -r vendor/* /vendor-out/"
 docker run --rm -v "$(pwd):/var/www/html" -v /tmp/rpz-vendor:/var/www/html/vendor \
   -e DB_CONNECTION=sqlite -e DB_DATABASE=:memory: -e CACHE_STORE=array -e SESSION_DRIVER=array -e QUEUE_CONNECTION=sync \

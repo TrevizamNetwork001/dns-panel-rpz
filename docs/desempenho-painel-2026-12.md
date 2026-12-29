@@ -20,7 +20,7 @@ Quando o arquivo da publicação existe, a tarefa `rpz:botnet-catalog-sync` veri
 
 ## Validação de zonas grandes
 
-Um encerramento por sinal 9 pode ter várias causas. Compare os horários das falhas na Auditoria com os eventos de falta de memória do Docker. Na instalação recuperada, o grupo de processos do agendador atingiu cerca de 483 MiB em uma validação bem-sucedida, acima do limite anterior de 384 MiB. O limite de 768 MiB aplica-se ao serviço `scheduler` de `compose.staging.yml`. Confira a capacidade disponível no host antes de adotar esse valor em outro ambiente.
+Um encerramento por sinal 9 pode ter várias causas. Compare os horários das falhas na Auditoria com os eventos de falta de memória do Docker. Na instalação recuperada, o grupo de processos do agendador atingiu cerca de 483 MiB em uma validação bem-sucedida, acima do limite anterior de 384 MiB. O limite de 768 MiB aplica-se ao serviço `scheduler` em `compose.yml`, `compose.install.yml`, `compose.staging.yml` e `compose.contabo.yml`. Confira a capacidade disponível no host antes de adotar esse valor em outro ambiente.
 
 Com os arquivos Compose da instalação selecionados, execute os comandos abaixo para consultar o limite, o pico e os eventos em cgroup v2.
 

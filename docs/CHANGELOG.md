@@ -2,12 +2,14 @@
 
 Histórico das mudanças por data, agrupadas por área. Consulte o histórico Git para os commits de cada alteração. Este arquivo começa em 17/09/2026; o que veio antes está no histórico do git.
 
-## 29/12/2026
+## v1.1.1 · 29/12/2026
+
+- Atualizamos as dependências do Composer, o PHP FPM para 8.4.29 e o Nginx interno para 1.30.9. Os Dockerfiles fixam as imagens de PHP, Composer e Nginx por digest. Confira a [revisão de segurança](seguranca-1.1.1.md).
 
 - O Dashboard do cliente conta os domínios das listas vinculadas em uma consulta. Domínios limita o volume de dados agrupados nas primeiras páginas do cliente e do administrador.
 - Fontes exibe uma linha para botnet.cl e indica a cobertura do catálogo. O agendador cadastra a fonte nas empresas que ainda não a possuem, sem alterar os vínculos de distribuição.
 - O perfil oferece Ninja, Atleta e Flamingo no lugar de Servidor, Escudo e Técnico. As escolhas salvas continuam válidas. O Atleta aparece 45% maior no seletor, no perfil e no menu.
-- O agendador em `compose.staging.yml` passa a ter limite de 768 MiB para suportar a validação de zonas maiores. Consulte as [medições e instruções de operação](desempenho-painel-2026-12.md).
+- O agendador nos quatro arquivos Compose do painel passa a ter limite de 768 MiB para suportar a validação de zonas maiores. Consulte as [medições e instruções de operação](desempenho-painel-2026-12.md).
 
 ## v1.1.0 · 15/12/2026
 

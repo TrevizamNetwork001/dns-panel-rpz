@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - 'Dockerfile'
+      - 'docker/nginx-runtime.conf'
+      - 'docker/nginx.conf'
       - 'composer.json'
       - 'composer.lock'
       - 'package.json'
@@ -22,6 +24,8 @@ on:
   pull_request:
     paths:
       - 'Dockerfile'
+      - 'docker/nginx-runtime.conf'
+      - 'docker/nginx.conf'
       - 'composer.json'
       - 'composer.lock'
       - 'package.json'
@@ -48,7 +52,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Simula checkout com permissões restritas
-        run: chmod 600 docker/php.ini docker/php-fpm.conf docker/php-fpm.contabo.conf docker/nginx.conf
+        run: chmod 600 docker/php.ini docker/php-fpm.conf docker/php-fpm.contabo.conf docker/nginx.conf docker/nginx-runtime.conf
       - name: Instala com banco e volumes novos
         run: |
           set -euo pipefail

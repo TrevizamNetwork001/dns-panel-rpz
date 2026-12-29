@@ -132,7 +132,7 @@ services:
     healthcheck: {disable: true}
     stop_grace_period: 400s
     cpus: "0.50"
-    mem_limit: 384m
+    mem_limit: 768m
 
   backup:
     <<: *runtime

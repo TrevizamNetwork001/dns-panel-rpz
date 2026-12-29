@@ -119,10 +119,10 @@ services:
     read_only: true
     tmpfs: [/tmp]
     cpus: "0.50"
-    mem_limit: 384m
+    mem_limit: 768m
     deploy:
       resources:
-        limits: {cpus: "0.50", memory: 384M}
+        limits: {cpus: "0.50", memory: 768M}
 
   external-sync:
     <<: *app

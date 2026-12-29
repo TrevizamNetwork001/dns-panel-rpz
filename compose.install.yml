@@ -100,7 +100,7 @@ services:
     depends_on:
       init: {condition: service_completed_successfully}
     healthcheck: {disable: true}
-    mem_limit: 384m
+    mem_limit: 768m
   external-sync:
     <<: *app
     command: [/usr/local/bin/rpz-automation, external-sync]

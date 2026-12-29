@@ -10,6 +10,19 @@
         </div>
     </div>
 
+    <section class="panel" aria-labelledby="novidades-1-1-1">
+        <div class="panel-header">
+            <h2 id="novidades-1-1-1">v1.1.1 · 29 de dezembro de 2026</h2>
+        </div>
+        <ul style="padding-inline-start: 1.25rem; line-height: 1.7">
+            <li>O Dashboard do cliente e as primeiras páginas de Domínios carregam mais rápido.</li>
+            <li>O perfil ganhou os avatares Ninja, Atleta e Flamingo.</li>
+            @if (auth()->user()->isAdmin())
+                <li>Fontes reúne os cadastros de botnet.cl em uma linha e indica a cobertura do catálogo.</li>
+            @endif
+        </ul>
+    </section>
+
     <section class="panel" aria-labelledby="novidades-1-1">
         <div class="panel-header">
             <h2 id="novidades-1-1">v1.1.0 · 15 de dezembro de 2026</h2>

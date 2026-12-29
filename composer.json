@@ -3,7 +3,7 @@
     "name": "laravel/laravel",
     "type": "project",
     "description": "The skeleton application for the Laravel framework.",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "keywords": ["laravel", "framework"],
     "license": "MIT",
     "require": {
@@ -83,7 +83,7 @@
             "php-http/discovery": true
         },
         "platform": {
-            "php": "8.4.27"
+            "php": "8.4.29"
         }
     },
     "minimum-stability": "stable",

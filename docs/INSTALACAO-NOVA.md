@@ -177,7 +177,7 @@ Esses serviços exigem suas próprias credenciais e não são criados automatica
 
 ### Versão do PHP e modo de bloqueio
 
-O build usa PHP 8.4.27 e mantém `session.upload_progress.enabled=0`. O PHP publicou essa versão como correção das CVE-2026-109618 e CVE-2026-109619; veja o [comunicado oficial](https://www.php.net/). Isso não dispensa futuras atualizações do runtime e das dependências.
+A versão 1.1.1 usa PHP 8.4.29 FPM e Nginx 1.30.9. O Nginx interno roda como usuário `nginx` na porta 8080, com PID e temporários em `/tmp`. O PHP mantém `session.upload_progress.enabled=0`. O limite do agendador é 768 MiB. Confira os [avisos de segurança e a validação da versão](seguranca-1.1.1.md).
 
 Use NXDOMAIN como modo inicial de bloqueio. A página de bloqueio por redirecionamento exige preparação própria do destino e tem limitações em HTTPS; o instalador não configura uma interceptação de sites de terceiros.
 
