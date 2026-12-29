@@ -51,11 +51,22 @@ class ListaController extends Controller
     private function adminSources(): View
     {
         $fontes = Lista::query()->orderBy('nome')->orderByDesc('id')->get();
+        // O catálogo exibe a publicação compartilhada uma vez, mesmo com vários vínculos.
+        [$vinculosBotnet, $fontes] = $fontes->partition(fn (Lista $lista) => $lista->isBotnetC2());
+        if ($vinculosBotnet->isNotEmpty()) {
+            $fontes->push($vinculosBotnet->firstWhere('status', 'active') ?? $vinculosBotnet->first());
+        }
+
         $cadastradas = $fontes->count();
         $listasAtivas = $fontes->where('status', 'active')->count();
         $botnet = BotnetRpzPublication::status();
 
-        if (! $fontes->contains(fn (Lista $lista) => $lista->isBotnetC2())) {
+        $botnet['todasEmpresas'] = $vinculosBotnet->isNotEmpty() && (
+            $vinculosBotnet->containsStrict('empresa_id', null)
+            || Empresa::whereNotIn('id', $vinculosBotnet->pluck('empresa_id'))->doesntExist()
+        );
+
+        if ($vinculosBotnet->isEmpty()) {
             $fontes->push(new Lista(['fonte_externa' => Lista::BOTNET_C2]));
         }
 

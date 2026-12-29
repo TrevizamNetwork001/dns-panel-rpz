@@ -35,6 +35,7 @@ class AdminSourcesPresentationTest extends TestCase
     public function test_botnet_catalog_label_does_not_change_its_company_or_display_the_name(): void
     {
         $empresa = Empresa::factory()->create(['nome' => 'Empresa vinculada de teste']);
+        Empresa::factory()->create();
         $source = Lista::factory()->create([
             'empresa_id' => $empresa->id, 'nome' => 'botnet.cl — C2',
             'origem' => 'externa', 'fonte_externa' => Lista::BOTNET_C2,
@@ -43,6 +44,24 @@ class AdminSourcesPresentationTest extends TestCase
         $this->actingAs(User::factory()->admin()->create())->get(route('listas.index'))
             ->assertOk()->assertSeeText('Catálogo · RPZ por IP')->assertDontSeeText($empresa->nome);
         $this->assertSame($empresa->id, $source->fresh()->empresa_id);
+    }
+
+    public function test_admin_counts_shared_botnet_source_once_for_six_companies(): void
+    {
+        foreach (Empresa::factory()->count(6)->create() as $index => $empresa) {
+            Lista::factory()->externa(Lista::BOTNET_C2)->create([
+                'empresa_id' => $empresa->id,
+                'nome' => 'botnet.cl — C2',
+                'status' => $index === 0 ? 'active' : 'inactive',
+            ]);
+        }
+
+        $response = $this->actingAs(User::factory()->admin()->create())->get(route('listas.index'));
+        $response->assertOk()->assertSeeText('Todas as empresas')->assertDontSeeText('Catálogo · RPZ por IP')
+            ->assertViewHas('cadastradas', 1)->assertViewHas('listasAtivas', 1);
+        $this->assertSame(1, $response->viewData('listas')->total());
+        $this->assertSame(1, substr_count($response->getContent(), 'botnet.cl — C2'));
+        $this->assertSame(6, Lista::where('fonte_externa', Lista::BOTNET_C2)->count());
     }
 
     public function test_admin_sources_show_latest_updates_first_without_sort_controls(): void
