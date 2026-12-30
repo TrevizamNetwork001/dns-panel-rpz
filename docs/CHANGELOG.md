@@ -2,6 +2,12 @@
 
 Histórico das mudanças por data, agrupadas por área. Consulte o histórico Git para os commits de cada alteração. Este arquivo começa em 17/09/2026; o que veio antes está no histórico do git.
 
+## 30/12/2026 · Recuperação e documentação
+
+- Incluídos os scripts e testes do [backup completo opcional no Google Drive](contabo/google-drive-full-backup.txt). A publicação não altera o destino de backup em uso.
+- Incorporadas as páginas públicas de backup, privacidade e termos, as orientações de desenvolvimento e os arquivos auxiliares de imagens da instalação recuperada.
+- Preservadas as versões atuais da API, da integração Hermes, do Admin e da configuração base do Compose. Os arquivos de sobreposição dependem das imagens locais indicadas em cada arquivo.
+
 ## 30/12/2026 · Monitoramento da VPS
 
 - Aviso de reinicialização no Telegram com horário de Brasília, tempo ligado e registro na auditoria.

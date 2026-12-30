@@ -1,0 +1,14 @@
+FROM dns-panel-rpz-app:security-web-20261112 AS app
+COPY --chown=www-data:www-data public/assets/admin.css /var/www/html/public/assets/
+COPY --chown=www-data:www-data resources/views/licencas/index.blade.php /var/www/html/resources/views/licencas/
+COPY --chown=www-data:www-data app/Http/Controllers/ConfiguracoesController.php /var/www/html/app/Http/Controllers/
+COPY --chown=www-data:www-data resources/views/configuracoes/index.blade.php /var/www/html/resources/views/configuracoes/
+
+FROM dns-panel-rpz-web:sidebar-clean-20261110 AS web
+COPY public/assets/admin.css /var/www/html/public/assets/
+
+COPY public/backup-rpz /var/www/html/public/backup-rpz/
+COPY public/privacidade /var/www/html/public/privacidade/
+COPY public/termos /var/www/html/public/termos/
+COPY public/assets/backup-public.css /var/www/html/public/assets/
+RUN sed -i "s/index index.php;/index index.html index.php; absolute_redirect off;/" /etc/nginx/conf.d/default.conf

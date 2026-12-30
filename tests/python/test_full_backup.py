@@ -7,6 +7,8 @@ import sqlite3
 import tarfile
 import tempfile
 import unittest
+from unittest.mock import patch
+import subprocess
 
 spec = importlib.util.spec_from_file_location('full_backup', Path(__file__).parents[2] / 'scripts/full-backup.py')
 backup = importlib.util.module_from_spec(spec)
@@ -14,6 +16,22 @@ spec.loader.exec_module(backup)
 
 
 class FullBackupTest(unittest.TestCase):
+    def test_project_capture_includes_untracked_changes_and_skips_ignored_secrets(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            subprocess.run(['git', 'init', '-q', str(root)], check=True)
+            (root / '.gitignore').write_text('credentials.txt\n')
+            (root / 'tracked.txt').write_text('original')
+            subprocess.run(['git', '-C', str(root), 'add', '.gitignore', 'tracked.txt'], check=True)
+            (root / 'tracked.txt').write_text('current edit')
+            (root / 'new-script.py').write_text('new code')
+            (root / 'credentials.txt').write_text('synthetic secret')
+            with patch.object(backup, 'ROOT', root):
+                files = backup.project_files()
+            self.assertIn('new-script.py', files)
+            self.assertIn('tracked.txt', files)
+            self.assertNotIn('credentials.txt', files)
+
     def fixture(self, root):
         payload = root / 'payload'
         payload.mkdir()

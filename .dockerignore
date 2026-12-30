@@ -41,3 +41,7 @@ RESUMO_SISTEMA_E_LAYOUT_ATUAL.txt
 # Orientações de desenvolvimento
 AGENTS.md
 skills/
+
+# Anexos locais de trabalho, fora dos artefatos e do código publicado
+/*.pdf
+/*.png

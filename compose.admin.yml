@@ -1,0 +1,10 @@
+# Somente para a instalação recuperada desta VM. Novas instalações usam o Dockerfile do projeto.
+services:
+  app:
+    image: dns-panel-rpz-app:r2-semanal-app-562d1c0
+  queue:
+    image: dns-panel-rpz-app:r2-semanal-queue-562d1c0
+  scheduler:
+    image: dns-panel-rpz-app:botnet40-log24
+  backup:
+    image: dns-panel-rpz-app:r2-semanal-backup-562d1c0

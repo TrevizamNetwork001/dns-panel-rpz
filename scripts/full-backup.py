@@ -50,6 +50,14 @@ def pack(directory, target):
             archive.add(path, arcname=path.name)
 
 
+def project_files():
+    # Include current edits and new, non-ignored files, not just the last commit.
+    names = subprocess.check_output([
+        'git', '-C', str(ROOT), 'ls-files', '--cached', '--others', '--exclude-standard', '-z'
+    ]).decode().split('\0')
+    return sorted({name for name in names if name and (ROOT / name).is_file()})
+
+
 def unpack(archive, destination):
     # The standard data filter rejects traversal, devices and escaping links.
     with tarfile.open(archive) as source:
@@ -106,6 +114,12 @@ def create(directory):
         gateway_id = output('docker', 'compose', '-f', str(ROOT / 'compose.preview.yml'), 'ps', '-q', 'gateway')
         images = sorted({json.loads(output('docker', 'inspect', cid))[0]['Config']['Image']
                          for cid in [*ids, gateway_id]})
+        runtime = json.loads(output(*compose('config', '--format', 'json')))
+        for cid in ids:
+            inspected = json.loads(output('docker', 'inspect', cid))[0]
+            service = inspected['Config']['Labels'].get('com.docker.compose.service')
+            if service in runtime['services']:
+                runtime['services'][service]['image'] = inspected['Config']['Image']
         print('Pausing panel services for consistent capture', flush=True)
         try:
             run(*compose('stop', *services))
@@ -116,11 +130,15 @@ def create(directory):
                     snapshot.execute('PRAGMA journal_mode=DELETE')
             counts = database_info(work / 'database.sqlite')
             pack(mounts['/var/www/html/storage'], work / 'storage.tar')
-            tracked = subprocess.check_output(['git', '-C', str(ROOT), 'ls-files', '-z']).decode().split('\0')
             with tarfile.open(work / 'project.tar', 'w') as archive:
-                for name in filter(None, tracked):
+                for name in project_files():
                     archive.add(ROOT / name, arcname=name, recursive=False)
                 archive.add(ROOT / '.env.staging', arcname='.env.staging')
+                # Exact effective service images and environment for recovery.
+                config_path = work / 'compose.runtime.json'
+                config_path.write_text(json.dumps(runtime, indent=2) + '\n')
+                archive.add(config_path, arcname='compose.runtime.json')
+                config_path.unlink()
                 for name in ('preview-tls', 'letsencrypt', 'acme'):
                     path = ROOT / '.recovery' / name
                     if path.exists():
@@ -154,14 +172,16 @@ def create(directory):
         finally:
             partial.unlink(missing_ok=True)
     print(json.dumps({'backup': str(final), 'bytes': final.stat().st_size, 'sha256': sha256(final), 'counts': counts}))
+    return final
 
 
 def smoke_test(directory):
     """Boot restored application without a network or any production mount."""
     manifest = json.loads((directory / 'manifest.json').read_text())
     project = directory / 'project'
-    config = json.loads(output('docker', 'compose', '-f', str(project / 'compose.staging.yml'),
-                               'config', '--format', 'json'))
+    runtime_path = project / 'compose.runtime.json'
+    config = json.loads(runtime_path.read_text()) if runtime_path.is_file() else json.loads(
+        output('docker', 'compose', '-f', str(project / 'compose.staging.yml'), 'config', '--format', 'json'))
     environment = config['services']['app']['environment']
     environment.update(DB_DATABASE='/data/database.sqlite', DB_URL='', CACHE_STORE='array',
                        SESSION_DRIVER='array', QUEUE_CONNECTION='sync', LOG_CHANNEL='stderr',

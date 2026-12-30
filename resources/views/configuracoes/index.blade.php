@@ -23,7 +23,7 @@
             <section class="settings-section settings-installation">
                 <div class="settings-heading"><h2>Instalação</h2><a class="inline-link" href="{{ route('seguranca.index') }}">Ver segurança</a></div>
                 @include('configuracoes.partials.health')
-                @if ($r2Usage)
+                @if (! $fullDriveActive && $r2Usage)
                     <div class="settings-health r2-overview {{ $r2Usage['warning'] ? 'is-warning' : '' }}">
                         <div class="settings-health-heading">
                             <strong><i aria-hidden="true"></i>{{ $r2Usage['warning'] ? 'Alerta de uso no R2' : 'Espaço no R2' }}</strong>
@@ -263,6 +263,21 @@
         </div>
 
         <div id="settings-panel-backup" role="tabpanel" aria-labelledby="settings-tab-backup" data-settings-panel="backup" hidden>
+            @if ($fullDriveActive)
+                <details class="settings-section settings-fold">
+                    <summary class="settings-heading">
+                        <div><h2>Backup completo (Google Drive)</h2><p>Cópia semanal criptografada para recuperação do painel.</p></div>
+                        <span class="settings-status is-enabled">Ativo</span>
+                    </summary>
+                    <p class="settings-copy">Inclui banco de dados, arquivos enviados, storage, código atual, configurações, certificados e imagens Docker utilizadas pelo painel.</p>
+                    <p class="settings-callout">Cada pacote é baixado novamente para conferir a integridade e testar a abertura do painel com uma cópia isolada. A captura faz uma breve pausa nos serviços para manter os dados consistentes.</p>
+                    <p class="settings-note">Agendamento semanal aos domingos, às 03h UTC, com até 10 minutos de variação. Retenção de 30 dias, preservando os 5 pacotes mais recentes; ao atingir 10, a limpeza reduz para 5. Arquivos anteriores no R2 foram preservados.</p>
+                    <p class="settings-note">A execução manual e a autorização da conta são administradas no servidor. Este backup não inclui o sistema operacional inteiro nem serviços de outros projetos.</p>
+                    @if ($ultimoBackup)
+                        <p class="settings-note">Último evento: <strong>{{ $ultimoBackup->description }}</strong> — {{ $ultimoBackup->created_at->diffForHumans() }}</p>
+                    @endif
+                </details>
+            @else
             <details class="settings-section settings-fold" {{ request()->query('expandir') === 'r2' || $errors->hasAny(['account_id', 'bucket', 'access_key_id', 'secret_access_key', 'keep_days']) ? 'open' : '' }}>
                 <summary class="settings-heading">
                     <div><h2>Backup externo (Cloudflare R2)</h2><p>Backup semanal do banco de dados SQLite (.bak.xz)</p></div>
@@ -331,6 +346,7 @@
                     <p class="settings-note">Último evento de backup: <strong>{{ $ultimoBackup->description }}</strong> — {{ $ultimoBackup->created_at->diffForHumans() }}</p>
                 @endif
             </details>
+            @endif
         </div>
     </div>
     @include('configuracoes.partials.tabs')

@@ -55,3 +55,7 @@ __pycache__/
 .install-lock/
 /.env.install.*
 !/.env.install.example
+
+# Anexos locais de trabalho, fora dos artefatos e do código publicado
+/*.pdf
+/*.png

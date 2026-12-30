@@ -1,0 +1,20 @@
+FROM composer:2.8 AS composer
+
+FROM dns-panel-rpz-app:dns-center-login-no-footer AS app
+
+COPY --chown=www-data:www-data bootstrap/app.php /var/www/html/bootstrap/
+COPY --chown=www-data:www-data routes/api.php routes/web.php /var/www/html/routes/
+COPY --chown=www-data:www-data app/Models/Lista.php app/Models/TenantApiCredential.php /var/www/html/app/Models/
+COPY --chown=www-data:www-data app/Http/Controllers/ListaController.php app/Http/Controllers/TenantIntegrationController.php app/Http/Controllers/TenantRpzController.php /var/www/html/app/Http/Controllers/
+COPY --chown=www-data:www-data app/Http/Middleware/AuthenticateTenantApi.php app/Http/Middleware/EnsureTenantIntegrationAccess.php /var/www/html/app/Http/Middleware/
+COPY --chown=www-data:www-data database/migrations/2026_11_18_160000_create_tenant_api_credentials.php /var/www/html/database/migrations/
+COPY --chown=www-data:www-data resources/views/integracoes /var/www/html/resources/views/integracoes/
+COPY --chown=www-data:www-data resources/views/listas/form.blade.php /var/www/html/resources/views/listas/
+COPY --chown=www-data:www-data resources/views/layouts/app.blade.php /var/www/html/resources/views/layouts/
+COPY --chown=www-data:www-data resources/openapi/tenant-rpz.json /var/www/html/resources/openapi/
+
+# Regenerate the authoritative class map for the added controllers and middleware.
+USER root
+RUN --mount=type=bind,from=composer,source=/usr/bin/composer,target=/usr/local/bin/composer \
+    COMPOSER_ALLOW_SUPERUSER=1 composer dump-autoload --no-dev --no-interaction --no-scripts --classmap-authoritative
+USER www-data

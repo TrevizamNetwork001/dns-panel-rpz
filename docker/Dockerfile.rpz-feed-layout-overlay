@@ -1,0 +1,2 @@
+FROM dns-panel-rpz-app:admin-readability-20261115 AS app
+COPY --chown=www-data:www-data resources/views/rpz/access-denied.blade.php /var/www/html/resources/views/rpz/

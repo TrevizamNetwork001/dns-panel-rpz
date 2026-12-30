@@ -32,6 +32,19 @@ class ConfiguracoesR2Test extends TestCase
         $this->actingAs($cliente)->post(route('configuracoes.backup.run'))->assertStatus(403);
     }
 
+    public function test_full_drive_destination_is_shown_without_partial_r2_controls(): void
+    {
+        $admin = User::factory()->admin()->create();
+        Setting::set('backup_destination', 'google_drive_full');
+
+        $this->actingAs($admin)->get(route('configuracoes.index'))
+            ->assertOk()
+            ->assertSee('Backup completo (Google Drive)')
+            ->assertSee('imagens Docker')
+            ->assertDontSee('Backup externo (Cloudflare R2)')
+            ->assertDontSee('settings-r2-save');
+    }
+
     public function test_admin_can_save_r2_settings(): void
     {
         $admin = User::factory()->admin()->create();

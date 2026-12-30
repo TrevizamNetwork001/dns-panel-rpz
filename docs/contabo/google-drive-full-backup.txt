@@ -1,0 +1,86 @@
+Google Drive — substituição do envio R2 por backup completo
+
+Preparação: scripts/full-backup-drive.py e unidades systemd em deploy/systemd/.
+A troca só acontece ao executar run --activate com o timer habilitado,
+depois de envio, download, SHA-256, extração, integridade SQLite/FKs e teste
+da aplicação restaurada sem rede nem volumes de produção. Os objetos antigos
+do R2 não são removidos. O backup SQLite local continua disponível.
+
+ESCOPO DO PACOTE
+Banco consistente com todas as tabelas; storage inteiro; documentos/uploads,
+artefatos RPZ e logs; código atual, inclusive arquivos novos não ignorados;
+.env.staging com APP_KEY; certificados TLS/ACME; configurações do host
+específicas do painel; imagens Docker realmente em execução; manifesto com
+hashes, contagens e IDs imutáveis; compose.runtime.json com configuração
+efetiva e imagens ativas para recuperação.
+Não é imagem de disco da VPS. Sistema operacional, SSH, serviços de outros
+projetos, bancos históricos e backups antigos ficam fora. Arquivos ignorados
+pelo Git só entram quando explicitamente incluídos pelo capturador.
+
+AUTORIZAÇÃO GOOGLE (pendente de conta/credenciais do proprietário)
+1. O rclone está instalado pelo pacote Debian. Usar OAuth com client_id próprio,
+   Drive API habilitada e client do tipo Desktop no Google Cloud.
+   Evitar manter app externo em modo Testing: tokens de escopos Drive podem
+   expirar em sete dias. Não há token garantido para sempre; revogação da conta
+   ou políticas da organização podem exigir nova autorização.
+2. Criar diretório privado .recovery/google-drive (0700). Configurar com:
+     rclone --config /opt/dns-panel-rpz/.recovery/google-drive/rclone.conf config
+   Criar remote gdrive do tipo drive. Em servidor sem navegador, responder
+   não ao uso de browser e seguir rclone authorize numa máquina com navegador.
+   Nunca passar client secret, refresh token ou JSON de credenciais pelo chat.
+3. Criar remote rpz-drive do tipo crypt, apontando para
+   gdrive:RPZ Control Backups. Criptografia de conteúdo obrigatória; nomes
+   também podem usar modo standard. Guardar senha e salt em cofre externo.
+4. Config rclone.conf deve ser 0600, gravável pelo root para renovar o token.
+   Não versionar nem copiar para o diretório público do site.
+   O script recusa remote sem crypt ou sem pasta dedicada no gdrive.
+   Cópia independente do rclone.conf OU das senhas/salt é necessária para
+   recuperar em outra VPS. O pacote criptografado não substitui esse kit.
+5. Testar sem tocar nos serviços do painel:
+     python3 scripts/full-backup-drive.py check
+
+PUBLICAÇÃO / TROCA
+Antes da ativação, gerar e publicar a imagem app com o Dockerfile de overlay
+atualizado para a tela de Configurações reconhecer google_drive_full.
+O serviço full-backup-drive executa no host, não dentro dos workers PHP.
+Rever a janela de manutenção: create interrompe temporariamente TODOS os
+serviços do compose.staging.yml, inclusive listeners RPZ, e retoma em finally.
+A exportação de imagens e o envio ao Drive acontecem após a retomada.
+
+Instalar as duas unidades de deploy/systemd/ em /etc/systemd/system e executar:
+  systemctl daemon-reload
+  systemctl enable --now dns-panel-rpz-full-backup-drive.timer
+Agendamento preparado: domingo às 03h UTC, com até 10 minutos de variação.
+Persistent=true recupera execução perdida após desligamento. Revisar horário
+antes de habilitar para evitar captura numa janela indesejada.
+
+Primeira execução validada, como root:
+  python3 scripts/full-backup-drive.py run --activate
+O script muda backup_destination para google_drive_full e r2_ativo para 0
+somente após os testes completos e confirmação de timer habilitado. A tela
+passa a informar backup completo no Drive e oculta o formulário de R2.
+Falhas de autorização, envio, download ou restauração impedem a ativação e
+preservam os backups anteriores. O recibo fica em
+.recovery/full-backups/last-drive-verified.json e há evento de auditoria.
+
+RETENÇÃO E RECUPERAÇÃO
+Após sucesso, retenção de 30 dias, preservando pelo menos cinco pacotes.
+Ao atingir dez, reduz para os cinco mais recentes. Só nomes panel-full-*.tar
+com timestamp reconhecido são elegíveis; nenhum outro arquivo é removido.
+Pacotes locais ficam em diretório 0700, com permissões privadas; no Drive são
+criptografados pelo crypt. A captura precisa de espaço para pacote, imagens,
+download e extração de validação. Falta de espaço impede conclusão do backup.
+
+Para recuperar: configurar gdrive/rpz-drive com a senha e salt do cofre,
+usar rclone copyto rpz-drive:NOME_DO_PACOTE.tar para um diretório privado novo,
+conferir o SHA-256 com recibo independente e seguir full-backup-recovery.txt.
+Usar compose.runtime.json como referência das imagens/ambiente efetivos.
+Não restaurar por cima do painel vivo; validar numa VPS ou diretório isolado.
+
+Estado da preparação não equivale a backup externo confirmado. Não anunciar
+troca concluída até autorização Google, primeira captura e ativação bem-sucedidas.
+
+Referências:
+https://rclone.org/drive/
+https://rclone.org/crypt/
+https://developers.google.com/identity/protocols/oauth2#expiration

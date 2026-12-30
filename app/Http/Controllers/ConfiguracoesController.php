@@ -47,6 +47,7 @@ class ConfiguracoesController extends Controller
                 'port' => Setting::get('anatel_imap_port', '993'),
                 'has_password' => Setting::getEncrypted('anatel_imap_password') !== null,
             ],
+            'fullDriveActive' => Setting::get('backup_destination') === 'google_drive_full',
             'r2' => $r2->config(),
             'r2Usage' => $request->session()->get('r2_usage') ?? $r2->cachedUsage(),
             'limpeza' => $limpeza->config() + ['candidatos' => $limpeza->inativosQuery()->count()],
