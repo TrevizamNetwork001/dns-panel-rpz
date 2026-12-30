@@ -2,6 +2,12 @@
 
 Histórico das mudanças por data, agrupadas por área. Consulte o histórico Git para os commits de cada alteração. Este arquivo começa em 17/09/2026; o que veio antes está no histórico do git.
 
+## 30/12/2026 · Monitoramento da VPS
+
+- Aviso de reinicialização no Telegram com horário de Brasília, tempo ligado e registro na auditoria.
+- Confirmação de falhas do site, intervalo de segurança após o boot e limites distintos para alerta e recuperação do disco.
+- Supressão de alertas repetidos e recuperação vinculada aos avisos aceitos pelo Telegram. Consulte o [guia de incidentes](../RUNBOOK.md#reinicialização-e-alertas-do-telegram).
+
 ## Após v1.1.1 · 29/12/2026
 
 - [Limpeza semanal de zonas órfãs e falhas antigas](limpeza-rpz.md) com simulação, backup e auditoria.

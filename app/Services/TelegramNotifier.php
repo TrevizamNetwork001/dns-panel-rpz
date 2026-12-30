@@ -47,23 +47,65 @@ class TelegramNotifier
     /**
      * @param  array<int, array{action: string, description: string}>  $problemas
      */
-    public function notifyHealthProblems(array $problemas): bool
+    public function notifyHealthProblems(array $problemas, bool $ongoing = false): bool
     {
         if ($problemas === []) {
             return false;
         }
 
-        $itens = array_map(
-            fn (array $problema) => '• '.e($problema['description']),
-            $problemas
-        );
+        $title = $ongoing ? 'Ainda há falhas' : 'Falha na verificação';
+        $lines = ["🚨 <b>DNS Panel RPZ · {$title}</b>", $this->healthHost(), ''];
+        foreach ($problemas as $problem) {
+            $lines[] = '• '.e($problem['description']);
+        }
+        $lines[] = "\nVerificação em ".$this->healthTime(now())."\nHorário de Brasília";
 
-        return $this->send("🚨 <b>Alerta de saúde do DNS Panel RPZ</b>\n\n".implode("\n", $itens));
+        return $this->send(implode("\n", $lines));
     }
 
-    public function notifyHealthRecovered(string $disk): bool
+    public function notifyServerReboot(\DateTimeInterface $boot, int $uptime): bool
     {
-        return $this->send('✅ <b>DNS Panel RPZ recuperado</b>'."\n\n".e($disk)."\n".'Certificado e site OK.');
+        return $this->send(implode("\n", [
+            '🔄 <b>DNS Panel RPZ · Servidor reiniciado</b>',
+            $this->healthHost(),
+            '',
+            'Inicialização em '.$this->healthTime($boot).' (horário de Brasília)',
+            sprintf('Tempo ligado: %dh %02dmin %02ds', intdiv($uptime, 3600), intdiv($uptime, 60) % 60, $uptime % 60),
+            'O monitor não identificou a causa da reinicialização.',
+        ]));
+    }
+
+    private function healthTime(\DateTimeInterface $time): string
+    {
+        return \DateTimeImmutable::createFromInterface($time)
+            ->setTimezone(new \DateTimeZone('America/Sao_Paulo'))
+            ->format('d/m/Y H:i');
+    }
+
+    private function healthHost(): string
+    {
+        $host = parse_url(config('health.url') ?: config('app.url'), PHP_URL_HOST);
+
+        return e($host ?: 'Painel RPZ');
+    }
+
+    /** @param  list<string>  $actions */
+    public function notifyHealthRecovered(string $disk, array $actions, \DateTimeInterface $firstFailure): bool
+    {
+        $lines = ['✅ <b>DNS Panel RPZ · Tudo normalizado</b>', $this->healthHost(), ''];
+        if (in_array('health.site_down', $actions, true)) {
+            $lines[] = '• O site voltou a responder com sucesso.';
+        }
+        if (array_intersect($actions, ['health.cert_expiring', 'health.cert_unreadable'])) {
+            $lines[] = '• Certificado TLS verificado e fora do período de alerta.';
+        }
+        if (array_intersect($actions, ['health.disk_low', 'health.disk_unreadable'])) {
+            $lines[] = '• '.e($disk);
+        }
+        $lines[] = "\nPrimeira falha detectada em ".$this->healthTime($firstFailure);
+        $lines[] = 'Normalização confirmada em '.$this->healthTime(now())."\nHorário de Brasília";
+
+        return $this->send(implode("\n", $lines));
     }
 
     /**

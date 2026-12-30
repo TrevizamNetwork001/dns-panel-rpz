@@ -127,4 +127,93 @@ class ConfiguracoesTelegramTest extends TestCase
         Http::assertSent(fn ($request) => str_contains($request['text'], 'Disco em 90% de uso')
             && str_contains($request['text'], 'Site indisponível'));
     }
+
+    public function test_site_recovery_uses_brasilia_time_and_omits_unrelated_disk_usage(): void
+    {
+        Setting::set('telegram_ativo', '1');
+        Setting::set('telegram_bot_token', 'fake-token');
+        Setting::set('telegram_chat_id', '-1001234');
+        config(['health.url' => 'https://example.test/up']);
+        Http::fake(['api.telegram.org/*' => Http::response(['ok' => true])]);
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-30 04:01:00 UTC'));
+
+        app(TelegramNotifier::class)->notifyHealthRecovered(
+            'Disco em 23,6% de uso.',
+            ['health.site_down'],
+            new \DateTimeImmutable('2026-12-30 03:31:00 UTC'),
+        );
+
+        Http::assertSent(fn ($request) => str_contains($request['text'], 'example.test')
+            && str_contains($request['text'], 'site voltou a responder')
+            && str_contains($request['text'], '30/12/2026 00:31')
+            && str_contains($request['text'], '30/12/2026 01:01')
+            && str_contains($request['text'], 'Horário de Brasília')
+            && ! str_contains($request['text'], 'Disco'));
+    }
+
+    public function test_health_filters_transient_failures_duplicates_and_unannounced_recoveries(): void
+    {
+        Setting::set('telegram_ativo', '1');
+        Setting::set('telegram_bot_token', 'fake-token');
+        Setting::set('telegram_chat_id', '-1001234');
+        $key = openssl_pkey_new(['private_key_bits' => 2048]);
+        $csr = openssl_csr_new(['commonName' => 'example.test'], $key);
+        $path = tempnam(sys_get_temp_dir(), 'health-test-');
+        openssl_x509_export_to_file(openssl_csr_sign($csr, null, $key, 90), $path);
+        config(['health.url' => 'https://example.test/up', 'health.certificate_path' => $path, 'health.disk_path' => sys_get_temp_dir()]);
+        $site = Http::sequence();
+        foreach ([503, 200, 503, 503, 503, 503, 503, 503, 200, 200, 503, 503, 503, 200] as $status) {
+            $site->push('', $status);
+        }
+        Http::fake([
+            'example.test/*' => $site,
+            'api.telegram.org/*' => Http::sequence()->push(['ok' => true])->push(['ok' => true])->push(['ok' => false], 500),
+        ]);
+        \Illuminate\Support\Sleep::fake();
+        try {
+            foreach ([0, 1, 1, 0, 0, 1, 0] as $exit) {
+                $this->artisan('health:check')->assertExitCode($exit);
+            }
+            $posts = Http::recorded(fn ($request) => $request->method() === 'POST')->values();
+            $this->assertCount(3, $posts);
+            $this->assertStringContainsString('normalizado', $posts[1][0]['text']);
+            $this->assertTrue($site->isEmpty());
+        } finally {
+            \Illuminate\Support\Sleep::fake(false);
+            unlink($path);
+        }
+    }
+
+    public function test_reboot_during_startup_is_audited_once_and_retried_until_accepted(): void
+    {
+        Setting::set('telegram_ativo', '1');
+        Setting::set('telegram_bot_token', 'fake-token');
+        Setting::set('telegram_chat_id', '-1001234');
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-30 03:31:00 UTC'));
+        Http::fake(['api.telegram.org/*' => Http::sequence()->push(['ok' => false], 500)->push(['ok' => true])]);
+        $command = new class extends \App\Console\Commands\HealthCheck
+        {
+            public string $id;
+
+            protected function uptimeSeconds(): int
+            {
+                return 120;
+            }
+
+            protected function bootId(): string
+            {
+                return $this->id;
+            }
+        };
+        $command->setLaravel($this->app);
+        foreach (['first', 'first', 'second', 'second', 'second'] as $index => $id) {
+            $command->id = $id;
+            $command->run(new \Symfony\Component\Console\Input\ArrayInput([]), new \Symfony\Component\Console\Output\NullOutput());
+            Http::assertSentCount([0, 0, 1, 2, 2][$index]);
+        }
+        $this->assertSame(1, \App\Models\AuditLog::where('action', 'server.reboot')->count());
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'health.ok']);
+        Http::assertSent(fn ($request) => str_contains($request['text'], '30/12/2026 00:29')
+            && str_contains($request['text'], '0h 02min 00s'));
+    }
 }

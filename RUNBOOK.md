@@ -20,6 +20,29 @@ docker compose exec app php artisan health:check # roda a checagem na hora, most
 
 Olhe também `/seguranca` e `/auditoria` no painel — a maioria dos incidentes já deixa rastro lá antes de você precisar entrar por SSH.
 
+## Reinicialização e alertas do Telegram
+
+O aviso **Servidor reiniciado** indica que o identificador de inicialização do Linux mudou. O horário corresponde ao início do sistema, em horário de Brasília. A mensagem pode chegar depois, quando o monitor voltar a executar. Ela não confirma a causa, a duração da parada ou a disponibilidade do painel.
+
+1. Consulte `server.reboot` em Auditoria. Compare o horário da descrição com os registros do host e os comunicados do provedor.
+2. Confira o último `health.ok` e eventuais falhas posteriores. Nos primeiros cinco minutos, o monitor só verifica a reinicialização. Se a VPS permanecer desligada, o monitor local não consegue enviar avisos.
+3. No host, identifique o timer ativo e confira a última execução.
+
+```bash
+TZ=America/Sao_Paulo uptime -s
+journalctl --list-boots
+systemctl list-timers --all 'dns-panel-rpz-healthcheck*'
+journalctl -u dns-panel-rpz-healthcheck.service -u dns-panel-rpz-healthcheck-recovered.service -n 50
+```
+
+O timer da instalação recuperada no repositório inicia após cinco minutos e repete a cada 30 minutos. Confira o arquivo instalado com `systemctl cat dns-panel-rpz-healthcheck-recovered.timer`. Se ainda usar dois minutos, o primeiro ciclo pode enviar o aviso de reboot e os testes de saúde ficam para o ciclo seguinte. Atualizar o repositório não substitui a unidade instalada no host.
+
+A primeira execução salva a referência em `settings` na chave `server_boot_state`. Reiniciar só o contêiner mantém o identificador do host. Se o Telegram recusar o aviso, o monitor tenta novamente no próximo ciclo. Vários reboots entre duas leituras podem aparecer como um único evento.
+
+A verificação do site faz até três tentativas de cinco segundos, com pausas de 30 segundos. O disco entra em alerta a partir de 85% e sai abaixo de 80%. O painel registra falhas persistentes a cada ciclo e usa `health_monitor_state` para evitar repetir avisos aceitos pelo Telegram. A recuperação é conjunta e inclui apenas falhas anunciadas. Os horários delimitam as observações do monitor, sem medir o tempo exato fora do ar.
+
+Uma execução manual de `health:check` também atualiza o estado e pode enviar mensagens reais. Para diagnosticar falhas de entrega, confira o destino configurado e os logs da aplicação sem compartilhar tokens.
+
 ## Revisão da lista manual de segurança
 
 A lista global **Segurança — Malware / C2 / IoT** contém bloqueios manuais separados da lista **ANATEL — Bloqueios Oficiais**. Antes de adicionar um domínio, registre a fonte da evidência e confirme se o bloqueio deve atingir o domínio e seus subdomínios. Para WPAD, mantenha apenas `wpad.domain.name`: não adicione `wpad`, `domain.name` ou um curinga genérico.

@@ -340,8 +340,8 @@ A origem de cada lista (feed, URL, estado da sincronização) continua visível 
 - `php artisan health:check` roda a cada 30min via `systemd timer` (`dns-panel-rpz-healthcheck.timer`), como **root** no host — chama [`deploy/scripts/dns-panel-rpz-healthcheck-docker`](deploy/scripts/dns-panel-rpz-healthcheck-docker), que sobe um container descartável (`docker compose run`) montando o certificado do Let's Encrypt (`/etc/nginx/tls/...`) como somente-leitura.
 - Verifica: uso de disco (alerta a partir de 85%), validade do certificado TLS (alerta a partir de 14 dias), e se `https://rpz.trevizamnetwork.com.br/up` responde 200.
 - Quando está tudo OK, grava um `health.ok` silencioso (só pra saber "checou pela última vez há X min"). Quando encontra algo, grava um evento por problema (`health.disk_low`, `health.cert_expiring`, `health.site_down`, `health.cert_unreadable`) — aparece em `/seguranca` (card dedicado + alertas) e em `/auditoria`.
-- Quando encontra um problema, também envia um alerta consolidado pelo Telegram configurado no painel. Falhas no Telegram não mascaram nem interrompem o healthcheck; os eventos continuam registrados na auditoria e em `/seguranca`.
-- Quando o healthcheck se recupera sozinho (a execução anterior tinha detectado problema e a atual está tudo OK), manda um aviso de recuperação (`✅ DNS Panel RPZ recuperado`) — só na transição problema→OK, não em toda execução normal, pra não virar ruído a cada 30min.
+- O Telegram informa o domínio e os horários de Brasília. O monitor confirma falhas do site em três tentativas, evita repetir alertas aceitos e avisa quando todos os problemas normalizam. O disco precisa ficar abaixo de 80% para encerrar o alerta.
+- Após a primeira leitura, mudanças no identificador de boot geram um aviso de reinicialização e um registro `server.reboot`. Consulte o [guia de incidentes](RUNBOOK.md#reinicialização-e-alertas-do-telegram) para interpretar os horários, verificar o timer e investigar a causa.
 
 <a id="telegram"></a>
 ## 📲 Notificação por Telegram

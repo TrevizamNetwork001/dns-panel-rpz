@@ -2,7 +2,7 @@
 Description=Check recovered RPZ health every 30 minutes
 
 [Timer]
-OnBootSec=2min
+OnBootSec=5min
 OnUnitActiveSec=30min
 Persistent=true
 Unit=dns-panel-rpz-healthcheck-recovered.service
